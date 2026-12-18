@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AM Cosmetics&amp;Shop – Perruques, robes, beauté à Conakry</title>
+<meta name="description" content="AM Cosmetics&amp;Shop, boutique en ligne à Conakry : perruques, robes longues, produits de beauté et écouteurs sans fil. Commandez sur WhatsApp, livraison à Conakry, paiement Orange Money.">
+<meta name="theme-color" content="#EE6FA0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AM Cosmetics">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="AM Cosmetics&amp;Shop">
+<meta property="og:title" content="AM Cosmetics&amp;Shop – Beauté • Soin • Confiance">
+<meta property="og:description" content="Perruques, robes longues, beauté et accessoires à Conakry. Commande simple sur WhatsApp.">
+<meta property="og:image" content="https://am-cosmetics-shop.netlify.app/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="preload" as="fetch" href="products.json" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"AM Cosmetics&Shop","description":"Perruques, robes longues, produits de beauté et écouteurs sans fil à Conakry.","image":"https://am-cosmetics-shop.netlify.app/assets/og.jpg","telephone":"+224663153378","address":{"@type":"PostalAddress","addressLocality":"Conakry","addressCountry":"GN"},"priceRange":"GNF"}</script>
+</head>
+<body>
+<div id="loader" aria-hidden="true"><div class="halo"><img src="assets/logo-160.webp" alt="" width="120" height="120"></div></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar glass" id="topbar">
+  <button class="icon-btn back" data-act="back" aria-label="Retour" hidden><svg><use href="#i-back"/></svg></button>
+  <a class="brand" href="#/" aria-label="AM Cosmetics&amp;Shop, accueil"><span class="logo-ring"><img src="assets/logo-160.webp" alt="AM Cosmetics&amp;Shop" width="44" height="44"></span><span class="brand-name">AM Cosmetics&amp;Shop</span></a>
+  <nav class="desk-nav" aria-label="Navigation">
+    <a href="#/" data-nav="home">Accueil</a>
+    <a href="#/categories" data-nav="categories">Catégories</a>
+    <a href="#/arrivage" data-nav="arrivage">Arrivage</a>
+    <a href="#/recherche" data-nav="recherche">Recherche</a>
+    <a href="#/panier" data-nav="panier" class="nav-cart">Panier <b class="count" data-count>0</b></a>
+    <a href="#" class="btn btn-sm btn-glow" data-wa="hello" rel="noopener" target="_blank">WhatsApp</a>
+  </nav>
+  <span class="spacer"></span>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="tabbar glass" aria-label="Menu principal">
+  <i class="pill" aria-hidden="true"></i>
+  <a class="tab" href="#/" data-tab="0"><svg><use href="#i-home"/></svg><span>Accueil</span></a>
+  <a class="tab" href="#/categories" data-tab="1"><svg><use href="#i-grid"/></svg><span>Catégories</span></a>
+  <a class="tab" href="#/recherche" data-tab="2"><svg><use href="#i-search"/></svg><span>Recherche</span></a>
+  <a class="tab" href="#/panier" data-tab="3"><span class="ico"><svg><use href="#i-bag"/></svg><b class="count" data-count>0</b></span><span>Panier</span></a>
+  <a class="tab tab-wa" href="#" data-wa="hello" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span>WhatsApp</span></a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:90px 20px;text-align:center">AM Cosmetics&amp;Shop – Perruques, robes, beauté et écouteurs à Conakry. Activez JavaScript pour voir la boutique, ou écrivez-nous sur WhatsApp : +224 663 15 33 78.</p></noscript>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.8 12 3.8l8.5 7v9a1 1 0 0 1-1 1H15v-6h-6v6H4.5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8h13l1 12h-15z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M4 20l1.2-4.2A8 8 0 1 1 8.3 19z"/><path d="M9.3 8.6c.2 2.6 2.7 5.2 5.4 5.6l1.2-1.2-1.9-1-.9.8c-.9-.4-1.8-1.3-2.2-2.2l.8-.9-1-1.9z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2.5 6.5h11v9h-11zM13.5 9.5H18l3.5 3.5v2.5h-8"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5a2 2 0 0 1 2-2h12v3"/><path d="M4 7.5v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+</defs></svg>
+
+<script src="js/config.js"></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

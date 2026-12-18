@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://am-cosmetics-shop.netlify.app/sitemap.xml

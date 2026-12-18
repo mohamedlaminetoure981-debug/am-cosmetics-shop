@@ -1,0 +1,25 @@
+const pp=require('puppeteer-core');const U='http://127.0.0.1:8765/';
+const w=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+const b=await pp.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new'});
+const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+await p.goto(U+'#/produit/perruque-lisse-noire-longue',{waitUntil:'domcontentloaded'});await w(1500);
+await p.evaluate(()=>{window.__o=[];window.open=(u)=>{window.__o.push(u)}});
+await p.click('#addBtn');await w(300);
+console.log('toast',await p.$eval('#toast',e=>e.textContent));
+await p.click('[data-act=size]');await p.click('[data-act="q+"]');await p.click('#addBtn');await w(900);
+console.log('count',await p.$eval('.tab [data-count]',e=>e.textContent));
+await p.goto(U+'#/panier',{waitUntil:'domcontentloaded'});await w(1200);
+await p.evaluate(()=>document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')));await w(700);
+await p.screenshot({path:'C:/Users/OmniBook5Flip/AppData/Local/Temp/claude/s/322718367213/scratchpad/m-cart.png'});
+await p.click('button[type=submit]');await w(300);console.log('validation',await p.$eval('#toast',e=>e.textContent));
+await p.type('[name=nom]','Test Cliente');await p.type('[name=quartier]','Kipé');await p.type('[name=tel]','620000000');
+await p.evaluate(()=>{window.open=(u)=>{window.__o.push(u)}});
+await p.click('button[type=submit]');await w(300);
+console.log(decodeURIComponent(await p.evaluate(()=>window.__o[0])));
+await p.setViewport({width:1366,height:800});await p.goto(U+'#/',{waitUntil:'domcontentloaded'});await w(1500);
+await p.evaluate(()=>document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')));await w(800);await p.screenshot({path:'C:/Users/OmniBook5Flip/AppData/Local/Temp/claude/s/322718367213/scratchpad/d-home.png'});
+await p.goto(U+'#/categories',{waitUntil:'domcontentloaded'});await w(1200);
+await p.evaluate(()=>document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')));await w(800);await p.screenshot({path:'C:/Users/OmniBook5Flip/AppData/Local/Temp/claude/s/322718367213/scratchpad/d-cat.png'});
+console.log(errs.join('|')||'no errors');await b.close();})();

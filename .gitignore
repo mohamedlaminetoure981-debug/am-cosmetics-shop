@@ -1,0 +1,4 @@
+node_modules/
+.netlify/
+photos/
+.DS_Store
