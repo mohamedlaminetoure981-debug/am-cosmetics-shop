@@ -1,8 +1,8 @@
-const pp=require('puppeteer-core');const U='http://127.0.0.1:8765/';
+const pp=require('puppeteer-core');const U='https://am-cosmetics-shop.netlify.app/';
 const w=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
 const b=await pp.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:'new'});
-const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const p=await b.newPage();const errs=[];p.on('requestfailed',r=>errs.push('FAIL '+r.url()));p.on('response',r=>{if(r.status()>=400)errs.push(r.status()+' '+r.url())});p.on('pageerror',e=>errs.push(e.message));
 await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
 await p.goto(U+'#/produit/perruque-lisse-noire-longue',{waitUntil:'domcontentloaded'});await w(1500);
 await p.evaluate(()=>{window.__o=[];window.open=(u)=>{window.__o.push(u)}});
