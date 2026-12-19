@@ -6,7 +6,7 @@ const p=await b.newPage();const errs=[];p.on('requestfailed',r=>errs.push('FAIL 
 await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
 await p.goto(U+'#/produit/perruque-lisse-noire-longue',{waitUntil:'domcontentloaded'});await w(1500);
 await p.evaluate(()=>{window.__o=[];window.open=(u)=>{window.__o.push(u)}});
-await p.click('#addBtn');await w(300);
+await w(500);await p.click('#addBtn');await w(300);
 console.log('toast',await p.$eval('#toast',e=>e.textContent));
 await p.click('[data-act=size]');await p.click('[data-act="q+"]');await p.click('#addBtn');await w(900);
 console.log('count',await p.$eval('.tab [data-count]',e=>e.textContent));
