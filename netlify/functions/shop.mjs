@@ -1,16 +1,17 @@
-// GET /api/shop (public, lecture seule) · PUT /api/shop (admin) : adresse, carte et horaires de la boutique.
+// GET /api/shop (public, lecture seule) · PUT /api/shop (admin) : adresse, carte, horaires et numéro WhatsApp des commandes.
 import { handle, json, readJson, HttpError, db } from '../lib/db.mjs';
 import { requireAdmin } from '../lib/auth.mjs';
 import * as V from '../lib/validate.mjs';
 
 export const config = { path: '/api/shop' };
 const KEY = 'shop.json';
-const EMPTY = { adresse: '', maps: '', lat: null, lng: null, horaires: [] };
+const EMPTY = { adresse: '', maps: '', lat: null, lng: null, horaires: [], whatsapp: V.DEFAULT_WA };
 
 export default handle(async (req) => {
   if (req.method === 'GET') {
     const s = (await db().get(KEY, { type: 'json' })) || EMPTY;
-    return json({ shop: { ...EMPTY, ...s } }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, s-maxage=30', 'cache-tag': 'shop' });
+    const out = { ...EMPTY, ...s }; delete out.updated; if (!out.whatsapp) out.whatsapp = V.DEFAULT_WA;
+    return json({ shop: out }, 200, { 'cache-control': 'public, max-age=0, must-revalidate', 'netlify-cdn-cache-control': 'public, s-maxage=30', 'cache-tag': 'shop' });
   }
   if (req.method === 'PUT') {
     requireAdmin(req);

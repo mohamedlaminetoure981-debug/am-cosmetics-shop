@@ -2,6 +2,9 @@
 import { HttpError } from './db.mjs';
 
 export const CATEGORIES = ['perruques', 'robes', 'beaute', 'accessoires'];
+export const REF_PREFIX = { perruques: 'P', robes: 'R', beaute: 'B', accessoires: 'A' };
+export const REF = /^[A-Z][0-9]{2,4}$/;
+export const DEFAULT_WA = '224663153378';
 export const STATUSES = ['nouvelle', 'confirmee', 'livree', 'annulee'];
 
 const bad = (m) => { throw new HttpError(400, m); };
@@ -59,8 +62,9 @@ export function product(p, id) {
   if (photos.length < 1) bad('Ajoutez au moins une photo.');
   if (photos.length > 10) bad('10 photos maximum.');
   for (const ph of photos) if (typeof ph !== 'string' || !PHOTO.test(ph)) bad('Photo non valide.');
+  const ref = typeof p.ref === 'string' && REF.test(p.ref) ? p.ref : undefined;
   return {
-    id, nom, categorie: p.categorie, prix, description, couleurs,
+    id, ...(ref ? { ref } : {}), nom, categorie: p.categorie, prix, description, couleurs,
     tailles: listOfStrings(p.tailles, 'Tailles', 30, 30),
     longueurs: listOfStrings(p.longueurs, 'Longueurs', 30, 30),
     photos, nouveaute: p.nouveaute === true, arrivage: p.arrivage === true, epuise: p.epuise === true,
@@ -71,8 +75,10 @@ export const PHONE = /^[0-9+()\-\s.]{6,30}$/;
 
 export function order(body, catalog) {
   if (!body || typeof body !== 'object') bad('Commande non valide.');
-  const nom = str(body.nom, 'Votre nom', { min: 1, max: 80 });
-  const quartier = str(body.quartier, 'Votre quartier', { min: 1, max: 80 });
+  // Commande « en un geste » (bouton Commander) : nom et quartier se demandent ensuite sur WhatsApp.
+  const rapide = body.rapide === true;
+  const nom = str(body.nom, 'Votre nom', { min: rapide ? 0 : 1, max: 80 });
+  const quartier = str(body.quartier, 'Votre quartier', { min: rapide ? 0 : 1, max: 80 });
   const tel = str(body.tel, 'Votre téléphone', { max: 30 });
   if (tel && !PHONE.test(tel)) bad('Téléphone non valide.');
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 40) bad('Panier vide ou non valide.');
@@ -85,12 +91,15 @@ export function order(body, catalog) {
     if (!p) continue; // article supprimé entre-temps : ignoré
     const qty = int(it.qty, 'Quantité', { min: 1, max: 99 });
     // Le prix est toujours relu depuis le catalogue (jamais fait confiance au navigateur).
-    items.push({ id: p.id, nom: p.nom, color: str(it.color, 'Couleur', { max: 40 }), size: str(it.size, 'Taille', { max: 30 }), qty, prix: p.prix });
+    const color = str(it.color, 'Couleur', { max: 40 });
+    const col = (p.couleurs || []).find((c) => c.nom === color);
+    const photo = (p.photos || [])[col && col.photo != null ? col.photo : 0] || (p.photos || [])[0] || '';
+    items.push({ id: p.id, ref: p.ref || '', nom: p.nom, photo, color, size: str(it.size, 'Taille', { max: 30 }), qty, prix: p.prix });
     if (p.prix > 0) total += p.prix * qty; else ask++;
   }
   if (!items.length) bad('Ces articles ne sont plus disponibles.');
   const source = str(body.source, 'Source', { max: 200 });
-  return { nom, tel, quartier, items, total, ask, source, sourceKey: sourceKey(source) };
+  return { nom, tel, quartier, items, total, ask, source, sourceKey: sourceKey(source), ...(rapide ? { rapide: true } : {}) };
 }
 
 export function sourceKey(s) {
@@ -135,5 +144,15 @@ export function shop(b) {
     horaires = lines.map((l) => str(l, 'Horaires', { max: 80 })).filter(Boolean);
     if (horaires.length > 10) bad('Horaires : 10 lignes au maximum.');
   }
-  return { adresse, maps, lat, lng, horaires };
+  return { adresse, maps, lat, lng, horaires, whatsapp: whatsapp(b.whatsapp) };
+}
+
+// Numéro WhatsApp au format international (indicatif pays compris, sans +). Vide = numéro par défaut.
+export function whatsapp(v) {
+  if (v == null || String(v).trim() === '') return DEFAULT_WA;
+  let s = String(v).trim().replace(/[\s.\-()]/g, '');
+  if (s.startsWith('+')) s = s.slice(1); else if (s.startsWith('00')) s = s.slice(2);
+  if (!/^[1-9][0-9]{7,14}$/.test(s)) bad('Numéro WhatsApp non valide : tapez-le avec l’indicatif du pays, par exemple 224 663 15 33 78.');
+  if (s.startsWith('224') && s.length !== 12) bad('Numéro guinéen non valide : 224 suivi de 9 chiffres, par exemple 224 663 15 33 78.');
+  return s;
 }

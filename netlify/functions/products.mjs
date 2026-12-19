@@ -1,6 +1,6 @@
 import { handle, json, readJson, HttpError, db } from '../lib/db.mjs';
 import { requireAdmin } from '../lib/auth.mjs';
-import { getCatalog, updateCatalog, purge } from '../lib/catalog.mjs';
+import { getCatalog, updateCatalog, purge, ensureRefs } from '../lib/catalog.mjs';
 import * as V from '../lib/validate.mjs';
 
 export const config = { path: ['/api/products', '/api/products/*'] };
@@ -30,8 +30,9 @@ export default handle(async (req) => {
     const body = await readJson(req);
     const created = await updateCatalog(origin, (list) => {
       const id = V.makeId(V.str(body.nom, "Le nom de l'article", { min: 1, max: 120 }), new Set(list.map((p) => p.id)));
-      const p = V.product(body, id);
+      const p = V.product({ ...body, ref: undefined }, id); // la référence est toujours attribuée par le serveur
       list.unshift(p);
+      ensureRefs(list);
       return p;
     });
     await purge();
@@ -44,8 +45,9 @@ export default handle(async (req) => {
     const updated = await updateCatalog(origin, (list) => {
       const i = list.findIndex((p) => p.id === id);
       if (i < 0) throw new HttpError(404, "Cet article n'existe plus.");
-      const merged = { ...list[i], ...body, id };
+      const merged = { ...list[i], ...body, id, ref: list[i].ref };
       list[i] = V.product(merged, id);
+      ensureRefs(list); // nouvelle référence seulement si la catégorie a changé
       return list[i];
     });
     await purge();

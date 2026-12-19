@@ -21,6 +21,11 @@ async function getJson(url, ms = 8000) {
 let snap = null, source = '';
 try { const d = await getJson(site + '/api/products'); if (Array.isArray(d.produits) && d.produits.length) { snap = d; source = 'API en ligne'; } } catch (e) { console.log('Instantané : API indisponible (' + e.message + ')'); }
 if (!snap) { snap = JSON.parse(fs.readFileSync(path.join(root, 'products.json'), 'utf8')); snap = { produits: snap.produits }; source = 'products.json'; }
+// Le site en ligne peut encore tourner sur l'ancienne version (sans références) pendant ce build : on complète depuis products.json.
+if (snap.produits.some((p) => !p.ref)) {
+  const { ensureRefs } = await import('../netlify/lib/catalog.mjs');
+  ensureRefs(snap.produits, JSON.parse(fs.readFileSync(path.join(root, 'products.json'), 'utf8')).produits);
+}
 let shop = null;
 try { const d = await getJson(site + '/api/shop'); if (d && d.shop) shop = d.shop; } catch { /* facultatif */ }
 

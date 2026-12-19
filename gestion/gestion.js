@@ -73,6 +73,11 @@ const waPhone = tel => { let d = String(tel || '').replace(/\D/g, ''); if (d.sta
 const waLink = (tel, text) => `https://wa.me/${waPhone(tel)}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 const imgSrc = p => '/' + String(p || '').replace(/^\//, '');
 const thumbSrc = p => imgSrc(p).replace(/\.(webp|jpg|png)$/, '-t.$1');
+const DEFAULT_WA = '224663153378';
+const showWa = n => { const d = String(n || DEFAULT_WA); return d.length === 12 && d.startsWith('224') ? `+224 ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : '+' + d.replace(/(\d{3})(?=\d)/g, '$1 '); };
+const oName = o => o.nom || 'Commande rapide';
+const oPlace = o => o.quartier || (o.rapide ? 'Nom et quartier à demander sur WhatsApp' : '—');
+const refTag = r => r ? `<span class="ref">${esc(r)}</span>` : '';
 const prodById = id => S.products.find(p => p.id === id);
 const counted = o => o.status !== 'annulee';
 const sold = o => o.status === 'confirmee' || o.status === 'livree';
@@ -186,9 +191,9 @@ function renderHome() {
     <h2 class="sec">D’où viennent vos clientes</h2>
     <div class="card">${srcList.length ? srcList.map(([k, n]) => `<div class="rank"><div class="t"><b>${SRC[k] || k}</b><div class="bar"><i style="width:${Math.round(n / srcTot * 100)}%"></i></div></div><span class="v">${n} <small style="font-weight:500;color:var(--muted)">(${Math.round(n / srcTot * 100)} %)</small></span></div>`).join('') : '<div class="empty"><b>Rien pour l’instant</b>Les sources (Facebook, TikTok, direct…) apparaîtront avec les commandes.</div>'}</div>
     <h2 class="sec">Ma boutique</h2>
-    <div class="card"><p style="margin:0 0 4px"><b>${esc(S.shop && S.shop.adresse ? S.shop.adresse : 'Adresse pas encore indiquée')}</b></p>
+    <div class="card"><p style="margin:0 0 10px">${ic('wa')} Commandes reçues sur <b>${esc(showWa(S.shop && S.shop.whatsapp))}</b></p><p style="margin:0 0 4px"><b>${esc(S.shop && S.shop.adresse ? S.shop.adresse : 'Adresse pas encore indiquée')}</b></p>
       <p class="hint" style="margin:0 0 14px">${S.shop && (S.shop.adresse || S.shop.lat != null || S.shop.maps) ? 'Ces informations s’affichent sur la page « Contact » du site.' : 'Sans adresse, le site affiche « Conakry, Guinée » avec une carte de Conakry.'}</p>
-      <button class="btn" data-act="shop">${ic('edit')} Adresse, carte et horaires</button>
+      <button class="btn" data-act="shop">${ic('edit')} WhatsApp, adresse et horaires</button>
       ${installBtn() ? `<div style="margin-top:12px">${installBtn()}</div>` : ''}</div>`;
 }
 
@@ -198,7 +203,7 @@ function renderOrders() {
   const list = S.orders.filter(o => S.ordFilter === 'all' || o.status === S.ordFilter);
   $('#screen').innerHTML = `<div class="chips" role="tablist">${[['all', 'Toutes'], ...Object.entries(STATUS).map(([k, v]) => [k, v.label + (k === 'nouvelle' || k === 'annulee' ? 's' : 's')])].map(([k, l]) => `<button class="chip ${S.ordFilter === k ? 'on' : ''}" data-ofilter="${k}">${l} <small>${counts[k]}</small></button>`).join('')}</div>
     <div class="list grid3">${list.length ? list.map(o => `<button class="row" data-order="${esc(o.id)}">
-        <div class="main"><b>${esc(o.nom)}</b><span>${esc(o.quartier)} · ${dateLabel(o.createdAt)}</span><span class="pill s-${o.status}" style="margin-top:6px">${STATUS[o.status].label}</span></div>
+        <div class="main"><b>${o.rapide ? '⚡ ' : ''}${esc(oName(o))}</b><span>${o.items.map(i => i.ref).filter(Boolean).slice(0, 4).map(esc).join(' · ') || esc(oPlace(o))} · ${dateLabel(o.createdAt)}</span><span class="pill s-${o.status}" style="margin-top:6px">${STATUS[o.status].label}</span></div>
         <div class="amt">${o.total ? fmt(o.total) + ' GNF' : 'Prix à confirmer'}</div>${ic('chev', 'chev')}</button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${S.orders.length ? 'Aucune commande dans cette liste' : 'Pas encore de commande'}</b>${S.orders.length ? 'Essayez un autre filtre.' : 'Quand une cliente commande sur le site, elle apparaît ici.'}</div>`}</div>`;
 }
 
@@ -206,18 +211,19 @@ function showOrder(id) {
   const o = S.orders.find(x => x.id === id); if (!o) return;
   const body = `<div class="stack">
     <div class="card"><div class="sumline"><span class="pill s-${o.status}">${STATUS[o.status].label}</span><span class="hint" style="margin:0">${dateLabel(o.createdAt)}</span></div>
-      ${o.items.map(i => { const p = prodById(i.id); return `<div class="item">${p && p.photos[0] ? `<img class="thumb" src="${esc(thumbSrc(p.photos[0]))}" alt="" loading="lazy" onerror="this.src='${esc(imgSrc(p.photos[0]))}'">` : '<div class="thumb"></div>'}
-        <div class="main"><b>${esc(i.nom)}</b><small>${[i.color, i.size].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</small><small>Quantité : ${i.qty}</small></div>
+      ${o.items.map(i => { const p = prodById(i.id); const ph = i.photo || (p && p.photos[0]); const ref = i.ref || (p && p.ref) || ''; return `<div class="item">${ph ? `<a href="${esc(imgSrc(ph))}" target="_blank" rel="noopener" aria-label="Voir la photo en grand"><img class="thumb big" src="${esc(thumbSrc(ph))}" alt="${esc(i.nom)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(imgSrc(ph))}'"></a>` : '<div class="thumb big"></div>'}
+        <div class="main">${ref ? `<span class="ref lg">Réf. ${esc(ref)}</span>` : ''}<b>${esc(i.nom)}</b><small>${[i.color, i.size].filter(Boolean).map(esc).join(' · ') || (o.rapide ? 'Taille / couleur : à choisir avec la cliente' : '&nbsp;')}</small><small>Quantité : ${i.qty}</small></div>
         <b>${i.prix > 0 ? fmt(i.prix * i.qty) + ' GNF' : 'À confirmer'}</b></div>`; }).join('')}
       <div class="total"><span>Total</span><span>${fmt(o.total)} GNF</span></div>
       ${o.ask ? `<p class="hint">+ ${o.ask} article${o.ask > 1 ? 's' : ''} dont le prix est à confirmer avec la cliente.</p>` : ''}</div>
-    <div class="card"><div class="kv"><span>Cliente</span><b>${esc(o.nom)}</b></div>
+    ${o.rapide ? '<p class="hint" style="margin:0">⚡ Commande en un geste (bouton « Commander ») : la cliente vous écrit sur WhatsApp. Demandez-lui son nom et son quartier dans la conversation.</p>' : ''}
+    <div class="card"><div class="kv"><span>Cliente</span><b>${esc(oName(o))}</b></div>
       <div class="kv"><span>Téléphone</span><b>${o.tel ? `<a href="tel:${esc(o.tel.replace(/[^0-9+]/g, ''))}" style="color:var(--magenta)">${esc(o.tel)}</a>` : '—'}</b></div>
-      <div class="kv"><span>Quartier</span><b>${esc(o.quartier)}</b></div>
+      <div class="kv"><span>Quartier</span><b>${esc(o.quartier || '—')}</b></div>
       <div class="kv"><span>Venue de</span><b>${SRC[o.sourceKey] || 'Direct'}</b></div></div>
     <div class="card"><div class="lab" style="font-weight:700;margin-bottom:10px">Changer l’état de la commande</div>
       <div class="seg">${Object.entries(STATUS).map(([k, v]) => `<button class="s-${k} ${o.status === k ? 'on' : ''}" data-setstatus="${k}" data-id="${esc(o.id)}"><span>${v.label}</span></button>`).join('')}</div></div>
-    ${waPhone(o.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(o.tel, `Bonjour ${o.nom.split(' ')[0]} 💖, c’est ${SHOP}. Nous vous écrivons au sujet de votre commande.`))}">${ic('wa')} Écrire à la cliente</a>` : '<p class="hint" style="text-align:center">Cette cliente n’a pas laissé de numéro de téléphone.</p>'}
+    ${waPhone(o.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(o.tel, `Bonjour ${(o.nom || '').split(' ')[0]} 💖, c’est ${SHOP}. Nous vous écrivons au sujet de votre commande.`))}">${ic('wa')} Écrire à la cliente</a>` : '<p class="hint" style="text-align:center">Cette cliente n’a pas laissé de numéro de téléphone.</p>'}
     <button class="btn danger" data-delorder="${esc(o.id)}">${ic('trash')} Supprimer cette commande</button></div>`;
   openSheet('Détail de la commande', body);
 }
@@ -238,10 +244,10 @@ function renderProducts() {
 }
 function fillProducts() {
   const q = norm(S.pq).trim();
-  const list = S.products.filter(p => (S.pcat === 'all' || p.categorie === S.pcat) && (!q || norm(p.nom + ' ' + catName(p.categorie)).includes(q)));
+  const list = S.products.filter(p => (S.pcat === 'all' || p.categorie === S.pcat) && (!q || norm(p.nom + ' ' + catName(p.categorie) + ' ' + (p.ref || '')).includes(q)));
   $('#plist').innerHTML = list.length ? list.map(p => `<div class="card pcard" data-pid="${esc(p.id)}">
       <div class="ptop"><img src="${esc(thumbSrc(p.photos[0]))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(imgSrc(p.photos[0]))}'">
-        <div class="main"><b>${esc(p.nom)}</b><span>${catName(p.categorie)}</span><div>${p.nouveaute ? '<span class="tag">Nouveauté</span>' : ''}${p.arrivage ? '<span class="tag gold">Prochain arrivage</span>' : ''}</div></div></div>
+        <div class="main"><b>${esc(p.nom)}</b><span>${refTag(p.ref)}${catName(p.categorie)}</span><div>${p.nouveaute ? '<span class="tag">Nouveauté</span>' : ''}${p.arrivage ? '<span class="tag gold">Prochain arrivage</span>' : ''}</div></div></div>
       <div class="pmid">${S.editPrice === p.id
         ? `<div class="pedit"><input class="input" id="pinput" inputmode="numeric" pattern="[0-9]*" value="${p.prix || ''}" placeholder="Prix en GNF" aria-label="Nouveau prix en GNF"><button class="go" data-saveprice="${esc(p.id)}" aria-label="Valider le prix">${ic('ok')}</button><button class="no" data-cancelprice aria-label="Annuler">${ic('x')}</button></div>`
         : `<button class="price ${p.prix > 0 ? '' : 'ask'}" data-editprice="${esc(p.id)}" aria-label="Modifier le prix">${p.prix > 0 ? fmt(p.prix) + ' GNF' : 'Prix sur WhatsApp'} ${ic('edit')}</button>`}
@@ -277,7 +283,7 @@ async function delProduct(id) {
 }
 async function delOrder(id) {
   const o = S.orders.find(x => x.id === id); if (!o) return;
-  if (!await confirmBox({ title: 'Supprimer cette commande ?', text: `La commande de ${o.nom} sera effacée définitivement.`, yes: 'Oui, supprimer' })) return;
+  if (!await confirmBox({ title: 'Supprimer cette commande ?', text: `La commande de ${oName(o)} sera effacée définitivement.`, yes: 'Oui, supprimer' })) return;
   try { await api('DELETE', '/api/orders?id=' + encodeURIComponent(id)); S.orders = S.orders.filter(x => x.id !== id); closeSheet(); show(S.tab); toast('Commande supprimée ✓'); } catch (e) { fail(e); }
 }
 
@@ -390,7 +396,9 @@ async function saveProduct() {
 /* ---------- MA BOUTIQUE ---------- */
 function showShop() {
   const sh = S.shop || {};
-  openSheet('Ma boutique', `<div class="stack"><p class="hint" style="margin:0">Ces informations apparaissent sur la page « Contact » du site. Tout est facultatif.</p>
+  openSheet('Ma boutique', `<div class="stack">
+    <div class="fgroup"><label for="s-wa">Numéro WhatsApp pour les commandes</label><input class="input" id="s-wa" type="tel" inputmode="tel" maxlength="24" value="${esc(sh.whatsapp || DEFAULT_WA)}" placeholder="224663153378" autocomplete="off"><small>Avec l’indicatif du pays (224 pour la Guinée), sans le +. Tous les boutons « Commander », le panier, la page Contact et le bouton « Appeler » utilisent ce numéro.</small></div>
+    <p class="hint" style="margin:0">Les informations ci-dessous apparaissent sur la page « Contact » du site. Elles sont facultatives.</p>
     <div class="fgroup"><label for="s-adr">Adresse ou quartier</label><input class="input" id="s-adr" maxlength="200" value="${esc(sh.adresse || '')}" placeholder="Ex. Kipé, Ratoma, Conakry" autocomplete="off"></div>
     <div class="card"><div class="lab" style="font-weight:700;margin-bottom:6px">Position sur la carte</div>
       <button class="btn" data-act="geo" id="geoBtn">📍 Utiliser ma position actuelle</button>
@@ -413,7 +421,7 @@ function useMyPosition(btn) {
   }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 async function saveShop() {
-  const body = { adresse: $('#s-adr').value.trim(), maps: $('#s-maps').value.trim(), lat: $('#s-lat').value.trim(), lng: $('#s-lng').value.trim(), horaires: $('#s-hor').value };
+  const body = { whatsapp: $('#s-wa').value.trim(), adresse: $('#s-adr').value.trim(), maps: $('#s-maps').value.trim(), lat: $('#s-lat').value.trim(), lng: $('#s-lng').value.trim(), horaires: $('#s-hor').value };
   const btn = $('#shopSave'); btn.disabled = true;
   try { const d = await api('PUT', '/api/shop', body); S.shop = d.shop; closeSheet(); if (S.tab === 'home') rerender(); toast('Informations de la boutique enregistrées ✓'); }
   catch (e) { btn.disabled = false; fail(e); }
@@ -422,7 +430,7 @@ async function saveShop() {
 /* ---------- CLIENTES ---------- */
 function customers() {
   const map = new Map();
-  S.orders.filter(counted).forEach(o => {
+  S.orders.filter(counted).filter(o => o.nom || o.tel).forEach(o => {
     const key = waPhone(o.tel) || 'n:' + norm(o.nom);
     const c = map.get(key) || { nom: o.nom, tel: o.tel, quartier: o.quartier, n: 0, total: 0, last: '' };
     c.n++; c.total += o.total || 0;

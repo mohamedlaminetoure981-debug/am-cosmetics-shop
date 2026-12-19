@@ -1,6 +1,6 @@
 // Service worker AM Cosmetics&Shop : site hors-ligne + cache des images et polices.
 // Règle d'or : jamais de vieux fichiers pour la page, le manifest et les icônes (ils passent toujours par le réseau).
-const VERSION = 'amcs-v4';
+const VERSION = 'amcs-v5';
 const SHELL = ['/', '/index.html', '/css/style.css', '/js/app.js', '/js/config.js', '/js/install.js', '/products.json', '/fonts/montserrat-latin.woff2', '/fonts/playfair-latin.woff2', '/assets/logo-160.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

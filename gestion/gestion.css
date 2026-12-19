@@ -221,3 +221,8 @@ details.more[open]{padding-bottom:14px}
   .photos{grid-template-columns:repeat(4,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Références courtes des articles (P03, R12…) */
+.ref{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:8px;background:#2b1a24;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.ref.lg{display:inline-block;font-size:14px;padding:2px 10px;margin:0 0 4px}
+.item .thumb.big{width:84px;height:84px;object-fit:cover;display:block}

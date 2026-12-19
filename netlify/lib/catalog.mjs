@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { db, mutateJson } from './db.mjs';
+import { REF, REF_PREFIX } from './validate.mjs';
 
 const KEY = 'catalog.json';
 
@@ -14,10 +15,45 @@ async function loadSeed(origin) {
   return [];
 }
 
+/* Référence courte par article (P03 perruque, R12 robe, B07 beauté, A02 accessoire).
+   Attribuée une seule fois puis conservée ; on reprend celle de products.json quand elle existe. */
+export function ensureRefs(list, seed = []) {
+  const fromSeed = new Map(seed.filter((p) => p.ref).map((p) => [p.id, p.ref]));
+  const used = new Set();
+  let changed = false;
+  for (const p of list) {
+    const pre = REF_PREFIX[p.categorie] || 'A';
+    if (p.ref && (!REF.test(p.ref) || p.ref[0] !== pre || used.has(p.ref))) { delete p.ref; changed = true; }
+    if (p.ref) used.add(p.ref);
+  }
+  for (const p of [...list].reverse()) { // les plus anciens d'abord
+    if (p.ref) continue;
+    const pre = REF_PREFIX[p.categorie] || 'A';
+    const s = fromSeed.get(p.id);
+    if (s && s[0] === pre && !used.has(s)) p.ref = s;
+    else {
+      let n = 1;
+      for (const r of used) if (r[0] === pre) n = Math.max(n, Number(r.slice(1)) + 1);
+      p.ref = pre + String(n).padStart(2, '0');
+    }
+    used.add(p.ref); changed = true;
+  }
+  return changed;
+}
+
 export async function getCatalog(origin) {
   const cur = await db().get(KEY, { type: 'json' });
-  if (cur && Array.isArray(cur.produits)) return cur.produits;
-  const seed = (await loadSeed(origin)).map((p) => ({ ...p, epuise: false }));
+  if (cur && Array.isArray(cur.produits)) {
+    if (!cur.produits.some((p) => !p.ref)) return cur.produits;
+    // Ancien catalogue sans références : on les ajoute une fois pour toutes.
+    const seed = await loadSeed(origin);
+    let out = cur.produits;
+    await mutateJson(KEY, () => ({ produits: [] }), async (doc) => { out = doc.produits || []; ensureRefs(out, seed); return { ...doc, produits: out }; });
+    return out;
+  }
+  const raw = await loadSeed(origin);
+  const seed = raw.map((p) => ({ ...p, epuise: false }));
+  ensureRefs(seed, raw);
   if (!seed.length) return [];
   // onlyIfNew : si deux visiteurs arrivent en même temps au tout premier lancement, un seul import est gardé.
   await db().setJSON(KEY, { produits: seed, seeded: new Date().toISOString() }, { onlyIfNew: true });

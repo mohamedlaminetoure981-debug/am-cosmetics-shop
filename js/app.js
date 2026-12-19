@@ -27,7 +27,7 @@ const store = {
 };
 
 let P = [];           // produits
-let SHOP = {adresse:'',maps:'',lat:null,lng:null,horaires:[]};   // infos boutique (page Contact)
+let SHOP = {adresse:'',maps:'',lat:null,lng:null,horaires:[],whatsapp:''};   // infos boutique (Contact + numéro WhatsApp des commandes)
 let cart = store.get('amcs_cart_v1',[]);
 let profile = store.get('amcs_profile_v1',{nom:'',tel:'',quartier:''});
 const view = $('#view');
@@ -51,12 +51,15 @@ const px = (ev,data,custom) => { try{ if(window.fbq) custom?fbq('trackCustom',ev
 const sourceLabel = () => { const o = store.get('amcs_utm',null); if(!o) return ''; return [o.utm_source,o.utm_medium,o.utm_campaign].filter(Boolean).join(' / '); };
 
 /* ---------- WhatsApp ---------- */
-const PHONE_INTL = '+'+CFG.WHATSAPP, PHONE_SHOW = '+224 663 15 33 78';
+// Numéro des commandes : celui réglé dans /gestion (« Ma boutique »), sinon celui de config.js.
+const waNum = () => /^[1-9][0-9]{7,14}$/.test(String(SHOP.whatsapp||'')) ? String(SHOP.whatsapp) : String(CFG.WHATSAPP);
+const telHref = () => 'tel:+'+waNum();
+const phoneShow = () => { const d = waNum(); return d.length===12 && d.startsWith('224') ? `+224 ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8,10)} ${d.slice(10)}` : '+'+d.replace(/(\d{3})(?=\d)/g,'$1 '); };
 const shopAddr = () => SHOP.adresse || 'Conakry, Guinée';
 const hasCoords = () => typeof SHOP.lat==='number' && typeof SHOP.lng==='number';
 const mapEmbed = () => hasCoords() ? `https://maps.google.com/maps?q=${SHOP.lat},${SHOP.lng}&z=16&output=embed` : `https://maps.google.com/maps?q=${encodeURIComponent(shopAddr()+(SHOP.adresse&&!/conakry/i.test(SHOP.adresse)?', Conakry':''))}&z=${SHOP.adresse?15:12}&output=embed`;
 const mapDir = () => hasCoords() ? `https://www.google.com/maps/dir/?api=1&destination=${SHOP.lat},${SHOP.lng}` : (SHOP.maps || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(shopAddr()+(SHOP.adresse&&!/conakry/i.test(SHOP.adresse)?', Conakry':''))}`);
-const waUrl = txt => `https://wa.me/${CFG.WHATSAPP}?text=${encodeURIComponent(txt)}`;
+const waUrl = txt => `https://wa.me/${waNum()}?text=${encodeURIComponent(txt)}`;
 const withSource = txt => { const s = sourceLabel(); return s ? `${txt}\n\n📣 Source : ${s}` : txt; };
 function setWaLinks(){ $$('[data-wa="hello"]').forEach(a=>a.href = waUrl(withSource(`Bonjour ${CFG.SHOP_NAME} 💖\nJe souhaite avoir des informations sur vos produits.`))); }
 
@@ -108,15 +111,21 @@ const imgTag = (src,alt,eager,full,sizes) => { const ss = full?srcsetOf(full):''
 const CARD_SIZES = '(min-width:900px) 25vw,(min-width:600px) 33vw,48vw';
 
 /* ---------- Cartes ---------- */
+const WA_ICO = '<svg class="wa-i"><use href="#i-wa"/></svg>';
 function card(p,i,opts={}){  // opts.eager : image visible dès le chargement (chargée en priorité)
-  const soon = p.arrivage;
-  return `<a class="card reveal ${soon?'soon':''}" href="#/produit/${esc(p.id)}" style="--i:${i%6}" data-tilt>
+  const soon = p.arrivage, id = esc(p.id);
+  const act = p.epuise ? `<button class="btn order" type="button" disabled>Épuisé</button>`
+    : soon ? `<button class="btn btn-wa order" data-act="reserve" data-id="${id}" type="button">${WA_ICO}Réserver</button>`
+    : `<button class="btn btn-wa order" data-act="order" data-id="${id}" type="button" aria-label="Commander ${esc(p.nom)} sur WhatsApp">${WA_ICO}Commander</button>`;
+  return `<div class="card reveal ${soon?'soon':''}" style="--i:${i%6}" data-tilt>
     <span class="ring"></span>
     <div class="card-in">
+      <a class="card-link" href="#/produit/${id}">
       <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom,!!opts.eager,p.photos[0],CARD_SIZES)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
-      <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div>
-      ${soon&&!p.epuise?`<button class="btn btn-ghost" data-act="reserve" data-id="${esc(p.id)}" type="button">Réserver</button>`:''}
-    </div></a>`;
+      <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div></a>
+      <button class="spk" type="button" data-act="speak" data-id="${id}" aria-label="Écouter le nom et le prix"><svg><use href="#i-sound"/></svg></button>
+      ${act}
+    </div></div>`;
 }
 const gridHtml = (list) => list.length ? `<div class="grid">${list.map((p,i)=>card(p,i,{eager:i<4})).join('')}</div>` : '';
 
@@ -147,7 +156,7 @@ const pages = {
       <div class="glass reveal" style="--i:1"><svg><use href="#i-wallet"/></svg><span>Paiement Orange Money<small>Rapide et sécurisé</small></span></div>
       <div class="glass reveal" style="--i:2"><svg><use href="#i-chat"/></svg><span>Commande sur WhatsApp<small>Une vraie conseillère vous répond</small></span></div>
     </div></section>
-    <p class="foot reveal"><b class="gold-text">AM Cosmetics&amp;Shop</b><br>${esc(shopAddr())} · WhatsApp ${PHONE_SHOW}</p>`;
+    <p class="foot reveal"><b class="gold-text">AM Cosmetics&amp;Shop</b><br>${esc(shopAddr())} · WhatsApp ${phoneShow()}</p>`;
   },
 
   categories(arg){
@@ -186,22 +195,25 @@ const pages = {
       <div>
       <div class="info">
         <h1 class="reveal">${esc(p.nom)}</h1>
-        <div class="reveal" style="--i:1">${priceHtml(p)}</div>
+        <div class="pline reveal" style="--i:1">${priceHtml(p)}<button class="spk lg" type="button" data-act="speak" data-id="${esc(p.id)}" aria-label="Écouter le nom et le prix"><svg><use href="#i-sound"/></svg></button></div>
+        ${p.ref?`<p class="ref reveal" style="--i:1">Réf. ${esc(p.ref)}</p>`:''}
         ${p.description?`<p class="desc reveal" style="--i:2">${esc(p.description)}</p>`:''}
-        ${colors.length?`<div class="opt reveal" style="--i:3"><span class="lab">Couleur : <b id="colLab">${esc(colors[0].nom)}</b></span>
-          <div class="swatches" id="sws">${colors.map((c,i)=>`<button type="button" class="sw ${i===0?'on':''}" data-act="color" data-i="${i}" aria-label="${esc(c.nom)}" title="${esc(c.nom)}"><i style="background:${esc(c.hex)}"></i></button>`).join('')}</div></div>`:''}
-        ${sizes.length?`<div class="opt reveal" style="--i:4" id="sizeBox"><span class="lab">${sizeLabel} : <b id="sizeLab">à choisir</b></span>
+        ${colors.length?`<div class="opt reveal" style="--i:3"><span class="lab">Couleur : <b id="colLab">au choix</b> <small>(facultatif)</small></span>
+          <div class="swatches" id="sws">${colors.map((c,i)=>`<button type="button" class="sw" data-act="color" data-i="${i}" aria-label="${esc(c.nom)}" title="${esc(c.nom)}"><i style="background:${esc(c.hex)}"></i></button>`).join('')}</div></div>`:''}
+        ${sizes.length?`<div class="opt reveal" style="--i:4" id="sizeBox"><span class="lab">${sizeLabel} : <b id="sizeLab">au choix</b> <small>(facultatif)</small></span>
           <div class="sizes">${sizes.map(s=>`<button type="button" class="size" data-act="size" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`:''}
         ${soon||p.epuise?'':`<div class="opt reveal" style="--i:5"><span class="lab">Quantité</span>
-          <div class="qty"><button type="button" data-act="q-" aria-label="Moins"><svg><use href="#i-minus"/></svg></button><output id="qv">1</output><button type="button" data-act="q+" aria-label="Plus"><svg><use href="#i-plus"/></svg></button></div></div>`}
+          <div class="qrow"><div class="qty"><button type="button" data-act="q-" aria-label="Moins"><svg><use href="#i-minus"/></svg></button><output id="qv">1</output><button type="button" data-act="q+" aria-label="Plus"><svg><use href="#i-plus"/></svg></button></div><span id="tot"></span></div></div>`}
         ${p.epuise?`<div class="note glass reveal"><svg><use href="#i-spark"/></svg><span>Cet article est <b>momentanément épuisé</b>. Écrivez-nous sur WhatsApp pour être prévenue dès son retour.</span></div>`:soon?`<div class="note glass reveal"><svg><use href="#i-wallet"/></svg><span>Ce modèle arrive bientôt. Réservez-le dès maintenant : <b>une avance par Orange Money confirme votre réservation.</b></span></div>`
               :`<div class="note glass reveal"><svg><use href="#i-truck"/></svg><span>Livraison à Conakry · Paiement Orange Money · Commande confirmée sur WhatsApp.</span></div>`}
       </div>
       <div class="cta glass" id="cta">
-        <div class="tot"><span>${soon?'Prix':'Total'}</span><span id="tot">${priceHtml(p)}</span></div>
-        ${p.epuise?`<button class="btn btn-block" type="button" disabled>Épuisé</button>`:soon?`<button class="btn btn-glow" type="button" data-act="reserve" data-id="${esc(p.id)}" data-detail="1">Réserver sur WhatsApp</button>`
-              :`<button class="btn btn-glow" type="button" data-act="add" id="addBtn">Ajouter au panier</button>`}
-      </div></div>
+        ${p.epuise?`<button class="btn" type="button" disabled>Épuisé</button>`:soon?`<button class="btn btn-wa btn-glow" type="button" data-act="reserve" data-id="${esc(p.id)}" data-detail="1">${WA_ICO}Réserver sur WhatsApp</button>`
+              :`<button class="btn btn-wa btn-glow" type="button" data-act="order" data-id="${esc(p.id)}" data-detail="1" id="orderBtn">${WA_ICO}Commander sur WhatsApp</button>`}
+        <a class="call" href="${telHref()}" aria-label="Appeler la boutique"><svg><use href="#i-phone"/></svg><span>Appeler</span></a>
+      </div>
+      ${soon||p.epuise?'':`<button class="btn btn-ghost btn-block add2" type="button" data-act="add" id="addBtn"><svg><use href="#i-bag"/></svg> Ajouter au panier</button>`}
+      </div>
     </div>
     ${similar.length?`<section class="sec"><div class="sec-h reveal"><h2>Vous aimerez aussi</h2></div><div class="rail">${similar.map((x,i)=>card(x,i)).join('')}</div></section>`:''}`;
   },
@@ -242,7 +254,7 @@ const pages = {
     <div class="contact">
       <section class="glass ct-card reveal">
         <a class="btn btn-wa btn-glow btn-block" href="${esc(waUrl(msg))}" target="_blank" rel="noopener"><svg style="stroke:#fff"><use href="#i-wa"/></svg> Écrire sur WhatsApp</a>
-        <a class="btn btn-ghost btn-block" href="tel:${PHONE_INTL}"><svg><use href="#i-phone"/></svg> Appeler ${PHONE_SHOW}</a>
+        <a class="btn btn-ghost btn-block" href="${telHref()}"><svg><use href="#i-phone"/></svg> Appeler ${phoneShow()}</a>
       </section>
       <section class="glass ct-card reveal" style="--i:1">
         <h2><svg><use href="#i-pin"/></svg> Notre boutique</h2>
@@ -357,7 +369,7 @@ let sel = {color:'',size:'',qty:1};
 function setupProduct(p){
   if(!p) return;
   trackProduct(p.id);
-  sel = {color:(p.couleurs&&p.couleurs[0]&&p.couleurs[0].nom)||'',size:'',qty:1};
+  sel = {color:'',size:'',qty:1};   // taille et couleur facultatives
   const gal = $('#gal'), dots = $$('#dots i');
   if(gal&&dots.length){
     gal.addEventListener('scroll',()=>{ const i=Math.round(gal.scrollLeft/gal.clientWidth); dots.forEach((d,n)=>d.classList.toggle('on',n===i)); },{passive:true});
@@ -366,7 +378,7 @@ function setupProduct(p){
 }
 function updateTot(p){
   const el=$('#tot'); if(!el||p.arrivage) return;
-  el.innerHTML = p.prix>0 ? `<span class="price">${fmt(p.prix*sel.qty)} GNF</span>` : `<span class="price ask">Prix sur WhatsApp</span>`;
+  el.innerHTML = p.prix>0 && sel.qty>1 ? `Total <span class="price">${fmt(p.prix*sel.qty)} GNF</span>` : '';
 }
 function goPhoto(i){ const g=$('#gal'); if(g) g.scrollTo({left:g.clientWidth*i,behavior:RM?'auto':'smooth'}); }
 
@@ -397,10 +409,11 @@ function sendOrder(form){
   let m = `🛍️ *NOUVELLE COMMANDE*\n✨ ${CFG.SHOP_NAME} ✨\n━━━━━━━━━━━━━━\n\n`;
   lines.forEach(({i,p},n)=>{
     m += `${nums[n]||'▪️'} *${p.nom}*\n`;
-    if(i.color) m += `   🎨 Couleur : ${i.color}\n`;
-    if(i.size) m += `   📏 ${(p.tailles&&p.tailles.length)?'Taille':'Longueur'} : ${i.size}\n`;
+    if(p.ref) m += `   🔖 Réf : ${p.ref}\n`;
+    optLines(p,i).forEach(l=>{ m += `   ${l}\n`; });
     m += `   🔢 Quantité : ${i.qty}\n`;
-    m += `   💰 ${p.prix>0?fmtWa(p.prix*i.qty)+' GNF':'Prix à confirmer'}\n\n`;
+    m += `   💰 ${p.prix>0?fmtWa(p.prix*i.qty)+' GNF':'Prix à confirmer'}\n`;
+    m += `   📷 ${photoUrl(p,i.color)}\n\n`;
   });
   m += `━━━━━━━━━━━━━━\n💎 *TOTAL : ${fmtWa(t)} GNF*${ask?` (+ ${ask} article${ask>1?'s':''} à confirmer)`:''}\n\n`;
   m += `👤 Nom : ${nom}\n`; if(tel) m += `📞 Téléphone : ${tel}\n`; m += `📍 Quartier : ${quartier}\n`;
@@ -411,8 +424,8 @@ function sendOrder(form){
   openWhatsAppAfterSave(waUrl(m),{nom,tel,quartier,source:sourceLabel(),items:lines.map(({i})=>({id:i.id,color:i.color,size:i.size,qty:i.qty}))},form);
 }
 /* Enregistre la commande, puis ouvre WhatsApp. Si l'enregistrement échoue, WhatsApp s'ouvre quand même. */
-function openWhatsAppAfterSave(url,payload,form){
-  const btn = form&&form.querySelector('button[type=submit]'); if(btn) btn.disabled = true;
+function openWhatsAppAfterSave(url,payload,el){
+  const btn = el&&(el.tagName==='FORM' ? el.querySelector('button[type=submit]') : el); if(btn) btn.disabled = true;
   // On ouvre l'onglet tout de suite (pendant le geste de la cliente) pour que le navigateur ne le bloque pas.
   let w = null; try{ w = window.open('about:blank','_blank'); if(w) w.opener = null; }catch(_){ w = null; }
   toast('Ouverture de WhatsApp… 💖');
@@ -423,6 +436,53 @@ function openWhatsAppAfterSave(url,payload,form){
     if(w && !w.closed){ try{ w.location.href = url; }catch(_){ location.href = url; } } else { location.href = url; }
     if(btn) setTimeout(()=>{ btn.disabled = false; },1500);
   });
+}
+/* Commande en un geste (bouton « Commander » des cartes et de la fiche) */
+const sizesOf = p => p.tailles&&p.tailles.length ? p.tailles : (p.longueurs||[]);
+const sizeWord = p => p.tailles&&p.tailles.length ? 'Taille' : 'Longueur';
+function photoUrl(p,color){ const c=(p.couleurs||[]).find(c=>c.nom===color); const ph = p.photos[c&&c.photo!=null?c.photo:0]||p.photos[0]||''; try{ return new URL(ph, location.origin+'/').href; }catch(_){ return ph; } }
+function optLines(p,o){
+  const hasS = sizesOf(p).length>0, hasC = (p.couleurs||[]).length>0, out = [];
+  if(o.size) out.push(`📏 ${sizeWord(p)} : ${o.size}`);
+  if(o.color) out.push(`🎨 Couleur : ${o.color}`);
+  if(!o.size && !o.color){ if(hasS||hasC) out.push(`📏 ${hasS&&hasC?'Taille / couleur':hasS?sizeWord(p):'Couleur'} : je veux de l'aide pour choisir`); }
+  else { if(hasS&&!o.size) out.push(`📏 ${sizeWord(p)} : je veux de l'aide pour choisir`); if(hasC&&!o.color) out.push(`🎨 Couleur : je veux de l'aide pour choisir`); }
+  return out;
+}
+function orderMsg(p,o){
+  const q = o.qty>1 ? o.qty : 1;
+  const L = ['Bonjour 👋 Je veux commander :', `🛍️ ${p.nom}`,
+    p.prix>0 ? `💰 ${fmtWa(p.prix)} GNF${q>1?` × ${q} = ${fmtWa(p.prix*q)} GNF`:''}` : '💰 Prix sur WhatsApp'];
+  if(q>1 && !(p.prix>0)) L.push(`🔢 Quantité : ${q}`);
+  if(p.ref) L.push(`🔖 Réf : ${p.ref}`);
+  L.push(`📷 ${photoUrl(p,o.color)}`);
+  L.push(...optLines(p,o));
+  return withSource(L.join('\n'));
+}
+function orderNow(p,o,btn){
+  o = o||{}; const q = o.qty>1?o.qty:1;
+  px('CommandeWhatsApp',{value:p.prix*q,currency:'GNF',num_items:q,content_ids:[p.id],type:'direct'},true);
+  px('InitiateCheckout',{value:p.prix*q,currency:'GNF',num_items:q,content_ids:[p.id]});
+  openWhatsAppAfterSave(waUrl(orderMsg(p,o)),{rapide:true,nom:profile.nom||'',tel:profile.tel||'',quartier:profile.quartier||'',source:sourceLabel(),
+    items:[{id:p.id,color:o.color||'',size:o.size||'',qty:q}]},btn);
+}
+
+/* Lecture à voix haute du nom et du prix (le bouton n'apparaît que si le téléphone a une voix) */
+const TTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const voices = () => { try{ return speechSynthesis.getVoices()||[]; }catch(_){ return []; } };
+function ttsCheck(){ document.documentElement.classList.toggle('tts', TTS && voices().length>0); }
+if(TTS){ ttsCheck(); try{ speechSynthesis.addEventListener('voiceschanged',ttsCheck); }catch(_){ speechSynthesis.onvoiceschanged = ttsCheck; } setTimeout(ttsCheck,1200); }
+function speak(p,btn){
+  if(!TTS) return;
+  try{
+    speechSynthesis.cancel();
+    const v = voices(), fr = v.find(x=>/^fr[-_]FR/i.test(x.lang)) || v.find(x=>/^fr/i.test(x.lang));
+    const txt = `${p.nom}. ${p.epuise?'Épuisé. ':''}${p.prix>0 ? `${p.prix} francs guinéens.` : 'Prix sur WhatsApp.'}`;
+    const u = new SpeechSynthesisUtterance(txt); u.lang = fr ? fr.lang : 'fr-FR'; if(fr) u.voice = fr; u.rate = .92;
+    $$('.spk.on').forEach(x=>x.classList.remove('on')); if(btn) btn.classList.add('on');
+    u.onend = u.onerror = () => { if(btn) btn.classList.remove('on'); };
+    speechSynthesis.speak(u);
+  }catch(_){}
 }
 function reserve(p,o){
   const det = [o&&o.color?`Couleur : ${o.color}`:'',o&&o.size?`${(p.tailles&&p.tailles.length)?'Taille':'Longueur'} : ${o.size}`:''].filter(Boolean).join(' · ');
@@ -439,21 +499,21 @@ document.addEventListener('click',e=>{
   if(act==='install'){ e.preventDefault(); window.AMInstall&&AMInstall.open(); return; }
   if(act==='back'){ if(navs>0) history.back(); else location.hash = r.name==='produit'&&p ? (p.arrivage?'#/arrivage':'#/categories/'+p.categorie) : (r.name==='arrivage'?'#/':'#/categories'); return; }
   if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); const rp = byId(b.dataset.id); if(!rp||rp.epuise) return;
-    if(b.dataset.detail){ const sizes = (rp.tailles&&rp.tailles.length)?rp.tailles:(rp.longueurs||[]); if(sizes.length&&!sel.size){ needSize(); return; } reserve(rp,sel); } else reserve(rp); return; }
-  if(act==='color'&&p){ const c=p.couleurs[+b.dataset.i]; sel.color=c.nom; $$('.sw').forEach(s=>s.classList.toggle('on',s===b)); $('#colLab').textContent=c.nom; if(c.photo!=null) goPhoto(c.photo); return; }
-  if(act==='size'){ sel.size=b.dataset.v; $$('.size').forEach(s=>s.classList.toggle('on',s===b)); $('#sizeLab').textContent=b.dataset.v; return; }
+    if(b.dataset.detail) reserve(rp,sel); else reserve(rp); return; }
+  if(act==='color'&&p){ const c=p.couleurs[+b.dataset.i]; const off = sel.color===c.nom; sel.color = off?'':c.nom; $$('.sw').forEach(s=>s.classList.toggle('on',!off&&s===b)); $('#colLab').textContent=off?'au choix':c.nom; if(!off&&c.photo!=null) goPhoto(c.photo); return; }
+  if(act==='size'){ const off = sel.size===b.dataset.v; sel.size = off?'':b.dataset.v; $$('.size').forEach(s=>s.classList.toggle('on',!off&&s===b)); $('#sizeLab').textContent=off?'au choix':b.dataset.v; return; }
+  if(act==='order'){ e.preventDefault(); const op = byId(b.dataset.id); if(!op) return; if(op.epuise){ toast('Cet article est épuisé'); return; }
+    orderNow(op, b.dataset.detail&&p&&p.id===op.id ? sel : {}, b); return; }
+  if(act==='speak'){ e.preventDefault(); const sp = byId(b.dataset.id); if(sp) speak(sp,b); return; }
   if(act==='q+'&&p){ sel.qty=Math.min(99,sel.qty+1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='q-'&&p){ sel.qty=Math.max(1,sel.qty-1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='add'&&p){
     if(p.epuise){ toast('Cet article est épuisé'); return; }
-    const sizes = (p.tailles&&p.tailles.length)?p.tailles:(p.longueurs||[]);
-    if(sizes.length&&!sel.size){ needSize(); return; }
     addToCart(p,sel,sel.qty); flyToCart(b); toast('Ajouté au panier ✨'); return; }
   if(act==='cq+'||act==='cq-'){ const it=cart.find(i=>i.key===b.dataset.key); if(!it) return; it.qty=Math.max(1,Math.min(99,it.qty+(act==='cq+'?1:-1))); saveCart(); updateCount(); const y=scrollY; render(); window.scrollTo(0,y); return; }
   if(act==='del'){ removeItem(b.dataset.key); return; }
   if(act==='clear'){ cart=[]; saveCart(); updateCount(); render(); return; }
 });
-function needSize(){ const box=$('#sizeBox'); toast('Choisissez d\'abord une taille / longueur'); if(box){ box.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'}); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); } }
 
 window.addEventListener('hashchange',()=>{ navs++; render(); });
 // Clic sur un lien déjà actif
@@ -499,8 +559,9 @@ getJson('/api/products',8000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.pr
     if(loadingData){ loadingData=false; render(); trackSite(); } else if(changed){ softRender(); }
   }).catch(()=>{ if(loadingData){ loadingData=false; P=[]; render(); } });
 getJson('/api/shop',5000).then(d=>{ if(!d||!d.shop) return;
-    const changed = sig(d.shop)!==sig({adresse:SHOP.adresse,maps:SHOP.maps,lat:SHOP.lat,lng:SHOP.lng,horaires:SHOP.horaires});
-    Object.assign(SHOP,d.shop); store.set(LS_S,d.shop);
-    if(changed && !loadingData && (current.name==='contact'||current.name==='home')) softRender(); }).catch(()=>{});
+    const keys = ['adresse','maps','lat','lng','horaires','whatsapp'], pick = o => keys.map(k=>o[k]);
+    const changed = sig(pick(d.shop))!==sig(pick(SHOP));
+    Object.assign(SHOP,d.shop); store.set(LS_S,d.shop); setWaLinks();
+    if(changed && !loadingData && current.name!=='panier' && current.name!=='recherche') softRender(); }).catch(()=>{});
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
 })();
