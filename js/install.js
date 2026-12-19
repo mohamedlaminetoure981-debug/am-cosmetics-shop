@@ -35,9 +35,7 @@
     + '.ib-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(194,24,75,.08);color:#7c5a69;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}'
     + '@keyframes ibup{from{opacity:0;transform:translateY(24px)}}'
     + '.ib-ov{position:fixed;inset:0;z-index:95;background:rgba(27,15,23,.55);display:flex;flex-direction:column;justify-content:flex-start;padding:max(12px,env(safe-area-inset-top)) 12px 0;font-family:var(--sans,system-ui,sans-serif)}'
-    + '.ib-ov.ipad{justify-content:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}'
-    + '.ib-sheet{position:relative;max-width:520px;width:100%;margin:0 auto;max-height:calc(100% - 118px);overflow-y:auto;background:#FFF6F8;border-radius:26px;padding:20px 18px 16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55);border:1px solid #fff;color:#1B0F17}'
-    + '.ib-ov.ipad .ib-sheet{max-height:calc(100% - 90px)}'
+    + '.ib-sheet{position:relative;max-width:520px;width:100%;margin:0 auto;max-height:calc(100% - 24px);overflow-y:auto;background:#FFF6F8;border-radius:26px;padding:20px 18px 16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55);border:1px solid #fff;color:#1B0F17}'
     + '.ib-sheet h2{font-family:var(--serif,Georgia,serif);font-size:23px;margin:0 36px 4px 0;line-height:1.2}.ib-sheet>p{margin:0 0 12px;color:#6b4a5a;font-size:14px}'
     + '.ib-step{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(194,24,75,.12)}'
     + '.ib-ico{flex:none;width:62px;height:62px;border-radius:18px;background:#fff;border:1.5px solid #C9962B;display:grid;place-items:center;box-shadow:0 8px 18px -10px rgba(194,24,75,.5)}'
@@ -47,14 +45,16 @@
     + '.ib-close{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(194,24,75,.08);color:#C2185B;font-size:22px;cursor:pointer}'
     + '.ib-ok{display:block;width:100%;margin-top:8px;padding:15px;border-radius:999px;border:0;font-weight:600;font-size:16px;color:#fff;background:linear-gradient(135deg,#EE6FA0,#C2185B);cursor:pointer;font-family:inherit}'
     + '.ib-ok.ghost{background:#fff;color:#C2185B;border:1.5px solid #C9962B;margin-top:10px}'
-    + '.ib-arrow{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));padding:8px 12px 6px;border-radius:18px;background:rgba(27,15,23,.78);display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;font-weight:600;font-size:13px;text-align:center;animation:ibbob 1.1s ease-in-out infinite;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}'
-    + '.ib-arrow svg{width:46px;height:46px;fill:none;stroke:#F5D78E;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}'
-    + '.ib-ov.ipad .ib-arrow{bottom:auto;top:max(14px,env(safe-area-inset-top));flex-direction:column-reverse;animation-name:ibbobup}'
-    + '@keyframes ibbob{50%{transform:translateY(8px)}}@keyframes ibbobup{50%{transform:translateY(-8px)}}'
+    + '.ib-cases{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 0}'
+    + '.ib-case{border-radius:16px;background:#fff;border:1.5px solid #C9962B;padding:8px 8px 10px;text-align:center}'
+    + '.ib-case svg{width:100%;height:auto;display:block;fill:none;stroke:none}'
+    + '.ib-case>b{display:block;font-size:12.5px;margin:6px 0 2px;color:#C2185B}.ib-case>span{display:block;font-size:12.5px;line-height:1.35;color:#1B0F17}.ib-case>span b{display:inline;font-size:inherit;margin:0;color:#C2185B}'
+    + '.ib-pulse{transform-box:fill-box;transform-origin:center;animation:ibpulse 1.3s ease-out infinite}'
+    + '@keyframes ibpulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.7);opacity:0}}'
     + '.ib-toast{position:fixed;left:50%;bottom:calc(var(--tab-h,0px) + 90px);transform:translateX(-50%);z-index:99;padding:12px 20px;border-radius:999px;background:rgba(27,15,23,.9);color:#fff;font-size:14px;font-family:var(--sans,system-ui,sans-serif)}'
     + '@media (max-width:430px){.ib-t small{display:none}}'
     + '@media (min-width:900px){.ib-bar{bottom:24px;left:auto;right:24px;max-width:430px}}'
-    + '@media (prefers-reduced-motion:reduce){.ib-bar,.ib-arrow{animation:none}}';
+    + '@media (prefers-reduced-motion:reduce){.ib-bar,.ib-pulse{animation:none}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var svg = function (inner) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; };
@@ -78,6 +78,19 @@
     function fallback() { try { var i = document.createElement('input'); i.value = url; i.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(i); i.select(); i.setSelectionRange(0, 999); document.execCommand('copy'); i.remove(); done(); } catch (e) { btn.textContent = url; } }
   }
 
+
+  /* Deux dispositions de Safari (iOS 26) : on ne peut pas savoir laquelle est choisie, donc on montre les deux. */
+  var HL = function (cx, cy) { return '<circle class="ib-pulse" cx="' + cx + '" cy="' + cy + '" r="13" fill="#EE6FA0" fill-opacity=".55"/><circle cx="' + cx + '" cy="' + cy + '" r="13" fill="#fff" stroke="#C2185B" stroke-width="2.5"/>'; };
+  var SHARE_G = function (x, y) { return '<g transform="translate(' + (x - 8) + ',' + (y - 9) + ')" stroke="#C2185B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 11V1.5M4.8 4.6 8 1.4l3.2 3.2"/><path d="M5 7H4.2A1.2 1.2 0 0 0 3 8.2v7.6A1.2 1.2 0 0 0 4.2 17h7.6a1.2 1.2 0 0 0 1.2-1.2V8.2A1.2 1.2 0 0 0 11.8 7H11"/></g>'; };
+  var PHONE_TOP = '<svg viewBox="0 0 200 128" role="img" aria-label="Safari avec la barre d’adresse en haut : le bouton Partager est à gauche de l’adresse"><rect x="30" y="2" width="140" height="150" rx="22" fill="#fff" stroke="#9b8a93" stroke-width="3"/>'
+    + '<rect x="40" y="12" width="120" height="30" rx="15" fill="#F3E6EB" stroke="#d9c6cf"/>' + HL(58, 27) + SHARE_G(58, 27)
+    + '<rect x="78" y="22" width="52" height="9" rx="4.5" fill="#c9b3bd"/><circle cx="146" cy="27" r="5" fill="none" stroke="#9b8a93" stroke-width="2"/>'
+    + '<rect x="42" y="56" width="116" height="26" rx="8" fill="#FBE0E9"/><rect x="42" y="90" width="56" height="26" rx="8" fill="#FBE0E9"/><rect x="102" y="90" width="56" height="26" rx="8" fill="#FBE0E9"/></svg>';
+  var PHONE_BOTTOM = '<svg viewBox="0 0 200 128" role="img" aria-label="Safari avec la barre d’adresse en bas : le bouton ••• est à droite de l’adresse"><rect x="30" y="-24" width="140" height="150" rx="22" fill="#fff" stroke="#9b8a93" stroke-width="3"/>'
+    + '<rect x="42" y="12" width="116" height="26" rx="8" fill="#FBE0E9"/><rect x="42" y="46" width="56" height="26" rx="8" fill="#FBE0E9"/><rect x="102" y="46" width="56" height="26" rx="8" fill="#FBE0E9"/>'
+    + '<rect x="40" y="86" width="120" height="30" rx="15" fill="#F3E6EB" stroke="#d9c6cf"/><rect x="52" y="96" width="62" height="9" rx="4.5" fill="#c9b3bd"/>' + HL(142, 101)
+    + '<g fill="#C2185B"><circle cx="135" cy="101" r="2.2"/><circle cx="142" cy="101" r="2.2"/><circle cx="149" cy="101" r="2.2"/></g></svg>';
+
   /* ---- tutoriels ---- */
   function tutorialHtml() {
     var n = opts.name;
@@ -88,8 +101,10 @@
         + '<button class="ib-ok" data-copy>Copier le lien</button>' };
     }
     if (isIOS) {
-      return { cls: isIPad ? 'ipad' : '', arrow: true, html: '<h2>Installer l’appli ' + n + '</h2><p>3 gestes dans Safari, sans rien télécharger.</p>'
-        + step(1, ICO.share + '', 'Touchez le bouton <b>Partager</b> (carré avec une flèche vers le haut) à côté de la barre d’adresse.', 'Si vous ne le voyez pas, touchez d’abord le bouton <b>•••</b> à droite de la barre d’adresse, puis <b>Partager</b>.')
+      return { cls: '', html: '<h2>Installer l’appli ' + n + '</h2><p>3 gestes dans Safari, sans rien télécharger.</p>'
+        + '<div class="ib-step" style="display:block"><p><span class="ib-n">1</span>Ouvrez le <b>menu de partage</b> de Safari. Regardez où est votre barre d’adresse :</p>'
+        + '<div class="ib-cases" style="margin-top:10px"><div class="ib-case">' + PHONE_TOP + '<b>Barre en haut</b><span>Touchez le bouton <b>Partager</b> à gauche de l’adresse</span></div>'
+        + '<div class="ib-case">' + PHONE_BOTTOM + '<b>Barre en bas</b><span>Touchez <b>•••</b>, puis <b>Partager</b></span></div></div></div>'
         + step(2, ICO.add, 'Faites défiler et touchez <b>Sur l’écran d’accueil</b>.', 'S’il est absent, touchez <b>Modifier les actions</b> en bas de la liste pour l’ajouter.')
         + step(3, ICO.toggle, 'Laissez <b>Ouvrir comme app web</b> activé, puis touchez <b>Ajouter</b>.', 'L’icône ' + n + ' apparaît sur votre écran d’accueil 💖') };
     }
@@ -103,10 +118,9 @@
   }
   function showTutorial() {
     var t = tutorialHtml(), ov = document.createElement('div');
-    ov.className = 'ib-ov ' + t.cls; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.className = 'ib-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = '<div class="ib-sheet"><button class="ib-close" aria-label="Fermer">×</button>' + t.html + '<button class="ib-ok ghost" data-close>J’ai compris</button></div>'
-      + (t.arrow ? '<div class="ib-arrow">' + ICO.arrow + '<span>' + (isIPad ? 'Bouton Partager<br>en haut' : 'Bouton ••• ou Partager<br>en bas') + '</span></div>' : '');
-    if (isIPad && t.arrow) { ov.querySelector('.ib-arrow svg').style.transform = 'rotate(180deg)'; }
+      ;
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('.ib-close') || e.target.closest('[data-close]')) ov.remove();
       var c = e.target.closest('[data-copy]'); if (c) copyLink(c);

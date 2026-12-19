@@ -16,7 +16,9 @@ const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fmtWa = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const IMGW = {"creme-anti-taches":235,"ecouteurs-sans-fil":900,"gummies-bbl":558,"perruque-afro-cuivree":900,"perruque-boucles-caramel":900,"perruque-kinky-noire":900,"perruque-lisse-miel-frange":900,"perruque-lisse-noire-longue":620,"perruque-ondulee-miel":900,"perruque-ondulee-noir-chatain":900,"robe-bordeaux-decollete":820,"robe-imprimee-tropicale":607,"robe-imprimee-violette":311,"robe-noire-col-montant":588,"robe-peche-epaules":687,"robe-rose-drapee":778,"robe-rose-halter":588,"robe-rose-manches-bouffantes":494,"robe-rouge-carmin":494,"robe-sirene-bustier-rose":494,"robe-sirene-bustier-rouge":494,"robe-sirene-dentelle-chocolat":494,"robe-sirene-dentelle-collage":492,"robe-verte-voile":494,"robe-voile-creme":298,"robe-voile-marron":272,"robe-voile-noire-2":266,"robe-voile-noire":298,"robe-voile-rouge-2":272,"robe-voile-rouge":266};
 const photoW = u => { const m=/images\/produits\/([a-z0-9-]+)\.webp$/.exec(u); return m?(IMGW[m[1]]||900):1600; };
-const srcsetOf = u => { const tw = u.indexOf('/api/img/')===0?600:400, mw = photoW(u); return mw>tw+80 ? `${thumb(u)} ${tw}w, ${u} ${mw}w` : ''; };
+const srcsetOf = u => { const blob = u.indexOf('/api/img/')===0, tw = blob?600:400, mw = photoW(u); if(mw<=tw+80) return '';
+  const mid = !blob && mw>700 ? `${u.replace(/\.webp$/,'-m.webp')} 600w, ` : '';   // variante 600 px pour les écrans Retina des cartes
+  return `${thumb(u)} ${tw}w, ${mid}${u} ${mw}w`; };
 const thumb = p => p.replace(/\.(webp|jpg|png)$/,'-t.$1');
 const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const store = {
@@ -106,17 +108,17 @@ const imgTag = (src,alt,eager,full,sizes) => { const ss = full?srcsetOf(full):''
 const CARD_SIZES = '(min-width:900px) 25vw,(min-width:600px) 33vw,48vw';
 
 /* ---------- Cartes ---------- */
-function card(p,i,opts={}){
+function card(p,i,opts={}){  // opts.eager : image visible dès le chargement (chargée en priorité)
   const soon = p.arrivage;
   return `<a class="card reveal ${soon?'soon':''}" href="#/produit/${esc(p.id)}" style="--i:${i%6}" data-tilt>
     <span class="ring"></span>
     <div class="card-in">
-      <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom,false,p.photos[0],CARD_SIZES)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
+      <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom,!!opts.eager,p.photos[0],CARD_SIZES)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
       <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div>
       ${soon&&!p.epuise?`<button class="btn btn-ghost" data-act="reserve" data-id="${esc(p.id)}" type="button">Réserver</button>`:''}
     </div></a>`;
 }
-const gridHtml = (list) => list.length ? `<div class="grid">${list.map((p,i)=>card(p,i)).join('')}</div>` : '';
+const gridHtml = (list) => list.length ? `<div class="grid">${list.map((p,i)=>card(p,i,{eager:i<4})).join('')}</div>` : '';
 
 /* ---------- Pages ---------- */
 const pages = {
@@ -126,17 +128,17 @@ const pages = {
     const soon = P.filter(p=>p.arrivage);
     return `
     <section class="hero glass reveal"><div class="sparkles" id="sparkles"></div>
-      <div class="hero-logo"><img src="assets/logo.webp" alt="AM Cosmetics&Shop" width="150" height="150" fetchpriority="high"></div>
+      <div class="hero-logo"><img src="/assets/logo-300.webp" srcset="/assets/logo-150.webp 150w,/assets/logo-300.webp 300w,/assets/logo-450.webp 450w,/assets/logo-570.webp 570w" sizes="(min-width:900px) 190px,150px" alt="AM Cosmetics&Shop" width="150" height="150" fetchpriority="high" decoding="async"></div>
       <p class="kicker">Boutique en ligne · Conakry</p>
       <h1 class="gold-text">AM Cosmetics&amp;Shop</h1>
       <p class="slogan">Beauté • Soin • Confiance</p>
       <a class="btn btn-glow" href="#/categories">Découvrir la boutique</a>
     </section>
     <section class="sec"><div class="sec-h reveal"><h2>Nos univers</h2></div>
-      <div class="bubbles">${CATS.map((c,i)=>`<a class="bubble reveal" style="--i:${i}" href="#/categories/${c.id}"><span class="rg"><span><img src="images/produits/${c.img}-t.webp" alt="${c.nom}" loading="lazy" width="100" height="100" onload="BUBL(this)"></span></span>${c.nom}</a>`).join('')}</div>
+      <div class="bubbles">${CATS.map((c,i)=>`<a class="bubble reveal" style="--i:${i}" href="#/categories/${c.id}"><span class="rg"><span><img src="images/produits/${c.img}-t.webp" srcset="images/produits/${c.img}-b.webp 240w,images/produits/${c.img}-t.webp 400w" sizes="(min-width:600px) 120px,23vw" alt="${c.nom}" width="100" height="100" ${i<2?'fetchpriority="high"':'loading="lazy"'} decoding="async" onload="BUBL(this)"></span></span>${c.nom}</a>`).join('')}</div>
     </section>
     ${news.length?`<section class="sec"><div class="sec-h reveal"><h2 class="gold-text">Nouveautés</h2><a href="#/categories">Tout voir</a></div>
-      <div class="rail">${news.map((p,i)=>card(p,i)).join('')}</div></section>`:''}
+      <div class="rail">${news.map((p,i)=>card(p,i,{eager:i<2})).join('')}</div></section>`:''}
     ${soon.length?`<section class="sec"><div class="sec-h reveal"><h2>Prochain arrivage</h2><a href="#/arrivage">Voir tout</a></div>
       <div class="teaser glass reveal"><b>Réservez avant l'arrivée ✨</b><p class="lead">Une avance par Orange Money confirme votre réservation.</p></div>
       <div class="rail">${soon.map((p,i)=>card(p,i)).join('')}</div></section>`:''}
@@ -276,12 +278,17 @@ function parse(){
   const n = name||'home';
   return {name: pages[n]?n:'home', arg: arg?decodeURIComponent(arg):''};
 }
-function render(){
+function render(soft){
   const r = parse(); current = r;
   view.innerHTML = pages[r.name](r.arg);
-  view.classList.remove('page-in'); void view.offsetWidth; view.classList.add('page-in');
-  window.scrollTo(0,0);
+  if(!soft){ view.classList.remove('page-in'); void view.offsetWidth; view.classList.add('page-in'); window.scrollTo(0,0); }
   afterRender(r);
+  if(soft) $$('.reveal',view).forEach(e=>e.classList.add('in'));
+}
+// Mise à jour discrète quand les données changent (sans animation, sans remonter la page, sans gêner la saisie)
+function softRender(){
+  if(document.activeElement && document.activeElement.closest && document.activeElement.closest('form,input,textarea')) return;
+  const y = scrollY; render(true); window.scrollTo(0,y);
 }
 function afterRender(r){
   hydrateImgs(view);
@@ -460,19 +467,40 @@ function trackSite(){ if(isAdminDevice()||seen('v_site')) return; beacon({s:true
 function trackProduct(id){ if(isAdminDevice()||seen('v_'+id)) return; beacon({p:id}); }
 
 /* ---------- Démarrage ---------- */
-function hideLoader(){ const l=$('#loader'); l.classList.add('off'); setTimeout(()=>l.remove(),600); }
-const t0 = performance.now();
+/* Affichage immédiat : on dessine tout de suite avec les derniers produits connus (copie gardée dans le téléphone,
+   sinon l'instantané intégré à la page au déploiement), puis on actualise en arrière-plan depuis /api/products. */
+function hideLoader(){ const l=$('#loader'); if(!l) return; l.classList.add('off'); setTimeout(()=>l.remove(),400); }
 if(window.AMInstall) AMInstall.init({banner:true,name:'AM Cosmetics',icon:'/icons/icon-192.png'});
 const getJson = (u,ms) => { const c = ('AbortController' in window)?new AbortController():null; const t = c&&setTimeout(()=>c.abort(),ms); return fetch(u,{cache:'no-cache',signal:c&&c.signal}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).finally(()=>clearTimeout(t)); };
-// Les produits viennent de l'API ; products.json sert de secours si elle ne répond pas.
-const shopP = getJson('/api/shop',4000).then(d=>{ if(d&&d.shop) SHOP = Object.assign(SHOP,d.shop); }).catch(()=>{});
-getJson('/api/products',6000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
-  .catch(()=>getJson('products.json',8000)).then(d=>{ P = d.produits||[]; }).catch(()=>{ P=[]; }).then(()=>shopP).then(()=>{
-  // nettoyer le panier : produits supprimés ou épuisés
-  const before = cart.length; cart = cart.filter(i=>{ const p=byId(i.id); return p&&!p.epuise; }); saveCart();
-  if(cart.length<before) setTimeout(()=>toast('Un article n\'est plus disponible : il a été retiré du panier'),900);
-  updateCount(); setWaLinks(); render(); trackSite();
-  setTimeout(hideLoader,Math.max(0,700-(performance.now()-t0)));
-});
+const LS_P = 'amcs_products_v2', LS_S = 'amcs_shop_v1';
+const SNAP = window.__SNAP && Array.isArray(window.__SNAP.produits) && window.__SNAP.produits.length ? window.__SNAP.produits : null;
+const cachedP = store.get(LS_P,null);
+P = cachedP && Array.isArray(cachedP.produits) && cachedP.produits.length ? cachedP.produits : (SNAP||[]);
+if(window.__SHOP) Object.assign(SHOP,window.__SHOP);
+{ const cs = store.get(LS_S,null); if(cs) Object.assign(SHOP,cs); }
+let loadingData = !P.length;
+function cleanCart(){ const before = cart.length; cart = cart.filter(i=>{ const p=byId(i.id); return p&&!p.epuise; }); saveCart();
+  if(cart.length<before && P.length) setTimeout(()=>toast('Un article n\'est plus disponible : il a été retiré du panier'),900); updateCount(); }
+const skeletons = () => `<div class="grid">${Array.from({length:6},()=>'<div class="card"><div class="card-in"><div class="ph skel"></div><div class="meta"><i class="sk-l"></i><i class="sk-l s"></i></div></div></div>').join('')}</div>`;
+const sig = o => JSON.stringify(o);
+
+if(P.length){ cleanCart(); }
+setWaLinks(); updateCount();
+if(loadingData){ view.innerHTML = skeletons(); } else { render(); trackSite(); }
+requestAnimationFrame(hideLoader);
+
+// actualisation en arrière-plan
+getJson('/api/products',8000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
+  .catch(()=>P.length?null:getJson('/products.json',8000))
+  .then(d=>{
+    if(!d||!Array.isArray(d.produits)) return;
+    const fresh = d.produits, changed = sig(fresh)!==sig(P);
+    if(changed){ P = fresh; store.set(LS_P,{t:Date.now(),produits:fresh}); cleanCart(); }
+    if(loadingData){ loadingData=false; render(); trackSite(); } else if(changed){ softRender(); }
+  }).catch(()=>{ if(loadingData){ loadingData=false; P=[]; render(); } });
+getJson('/api/shop',5000).then(d=>{ if(!d||!d.shop) return;
+    const changed = sig(d.shop)!==sig({adresse:SHOP.adresse,maps:SHOP.maps,lat:SHOP.lat,lng:SHOP.lng,horaires:SHOP.horaires});
+    Object.assign(SHOP,d.shop); store.set(LS_S,d.shop);
+    if(changed && !loadingData && (current.name==='contact'||current.name==='home')) softRender(); }).catch(()=>{});
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
 })();

@@ -85,7 +85,7 @@ function showLogin(msg) {
   try { localStorage.removeItem('amcs_admin'); } catch (e) { /* ok */ }
   S.loaded = false;
   app.innerHTML = `<form class="login" id="loginForm" autocomplete="on">
-    <div class="logo-ring"><img src="/assets/logo.webp" alt="${SHOP}" width="132" height="132"></div>
+    <div class="logo-ring"><img src="/assets/logo-300.webp" srcset="/assets/logo-132.webp 132w,/assets/logo-300.webp 300w,/assets/logo-450.webp 450w" sizes="132px" alt="${SHOP}" width="132" height="132"></div>
     <div><h1 class="gold">${SHOP}</h1><p>Espace de gestion</p></div>
     ${msg ? `<div class="err" role="alert">${esc(msg)}</div>` : ''}
     <div class="field"><label for="pwd">Mot de passe</label>

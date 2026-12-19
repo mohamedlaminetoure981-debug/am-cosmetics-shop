@@ -1,5 +1,5 @@
 [build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets images icons gestion products.json manifest.webmanifest sw.js robots.txt sitemap.xml dist/ && rm -f dist/assets/logo.png"
+  command = "node tools/build.mjs"
   publish = "dist"
 [functions]
   directory = "netlify/functions"
@@ -26,7 +26,17 @@
 [[headers]]
   for = "/icons/*"
   [headers.values]
-    Cache-Control = "public, max-age=86400"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/apple-touch-icon*.png"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/*.webmanifest"

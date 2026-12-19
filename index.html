@@ -10,7 +10,8 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="/apple-touch-icon-precomposed.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AM Cosmetics">
@@ -22,11 +23,14 @@
 <meta property="og:image" content="https://am-cosmetics-shop.netlify.app/assets/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/style.css">
-<link rel="preload" as="fetch" href="/api/products" crossorigin>
+<link rel="preload" as="script" href="/js/config.js" fetchpriority="high">
+<link rel="preload" as="script" href="/js/install.js" fetchpriority="high">
+<link rel="preload" as="script" href="/js/app.js" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/montserrat-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/playfair-latin.woff2" crossorigin>
+<link rel="preload" as="image" href="/assets/logo-160.webp" fetchpriority="high">
+<link rel="preload" as="image" imagesrcset="/assets/logo-150.webp 150w,/assets/logo-300.webp 300w,/assets/logo-450.webp 450w,/assets/logo-570.webp 570w" imagesizes="(min-width:900px) 190px,150px" fetchpriority="high">
+<link rel="stylesheet" href="/css/style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"AM Cosmetics&Shop","description":"Perruques, robes longues, produits de beauté et écouteurs sans fil à Conakry.","image":"https://am-cosmetics-shop.netlify.app/assets/og.jpg","telephone":"+224663153378","address":{"@type":"PostalAddress","addressLocality":"Conakry","addressCountry":"GN"},"priceRange":"GNF"}</script>
 </head>
 <body>
@@ -85,6 +89,7 @@
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
 </defs></svg>
 
+<!--SNAPSHOT-->
 <script src="/js/config.js"></script>
 <script src="/js/install.js" defer></script>
 <script src="/js/app.js" defer></script>
