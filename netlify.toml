@@ -1,6 +1,6 @@
 [build]
-  publish = "."
-
+  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets images products.json manifest.webmanifest sw.js robots.txt sitemap.xml dist/ && rm -f dist/assets/logo.png"
+  publish = "dist"
 [[headers]]
   for = "/sw.js"
   [headers.values]
