@@ -6,10 +6,11 @@
 <title>AM Cosmetics&amp;Shop – Perruques, robes, beauté à Conakry</title>
 <meta name="description" content="AM Cosmetics&amp;Shop, boutique en ligne à Conakry : perruques, robes longues, produits de beauté et écouteurs sans fil. Commandez sur WhatsApp, livraison à Conakry, paiement Orange Money.">
 <meta name="theme-color" content="#EE6FA0">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-<link rel="icon" type="image/png" href="assets/favicon.png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="application-name" content="AM Cosmetics">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AM Cosmetics">
@@ -40,6 +41,7 @@
     <a href="#/categories" data-nav="categories">Catégories</a>
     <a href="#/arrivage" data-nav="arrivage">Arrivage</a>
     <a href="#/recherche" data-nav="recherche">Recherche</a>
+    <a href="#/contact" data-nav="contact">Contact</a>
     <a href="#/panier" data-nav="panier" class="nav-cart">Panier <b class="count" data-count>0</b></a>
     <a href="#" class="btn btn-sm btn-glow" data-wa="hello" rel="noopener" target="_blank">WhatsApp</a>
   </nav>
@@ -54,6 +56,7 @@
   <a class="tab" href="#/categories" data-tab="1"><svg><use href="#i-grid"/></svg><span>Catégories</span></a>
   <a class="tab" href="#/recherche" data-tab="2"><svg><use href="#i-search"/></svg><span>Recherche</span></a>
   <a class="tab" href="#/panier" data-tab="3"><span class="ico"><svg><use href="#i-bag"/></svg><b class="count" data-count>0</b></span><span>Panier</span></a>
+  <a class="tab" href="#/contact" data-tab="4"><svg><use href="#i-phone"/></svg><span>Contact</span></a>
   <a class="tab tab-wa" href="#" data-wa="hello" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span>WhatsApp</span></a>
 </nav>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -75,10 +78,15 @@
 <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5a2 2 0 0 1 2-2h12v3"/><path d="M4 7.5v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1"/></symbol>
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.6 4-2 1.4a11 11 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-11A6.5 6.5 0 0 0 5.5 10C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 11.5 16-7-7 16-2.2-6.8z"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
 </defs></svg>
 
-<script src="js/config.js"></script>
-<script src="js/app.js" defer></script>
+<script src="/js/config.js"></script>
+<script src="/js/install.js" defer></script>
+<script src="/js/app.js" defer></script>
 </body>
 </html>

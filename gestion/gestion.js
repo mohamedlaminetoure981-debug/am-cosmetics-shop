@@ -77,6 +77,8 @@ const prodById = id => S.products.find(p => p.id === id);
 const counted = o => o.status !== 'annulee';
 const sold = o => o.status === 'confirmee' || o.status === 'livree';
 
+const installBtn = () => (window.AMInstall && AMInstall.canShow()) ? `<button type="button" class="btn ghost sm" style="width:100%;margin-top:4px" data-act="install">${ic('download')} Installer sur mon téléphone</button>` : '';
+
 /* ---------- connexion ---------- */
 function showLogin(msg) {
   closeAllOverlays();
@@ -90,6 +92,7 @@ function showLogin(msg) {
       <input class="input" id="pwd" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
       <button type="button" class="eye" data-act="eye">Voir</button></div>
     <button class="btn" type="submit" id="loginBtn">Entrer</button>
+    ${installBtn()}
     <p style="font-size:14px">Cet espace est réservé à la gérante de la boutique.</p>
   </form>`;
   setTimeout(() => { const p = $('#pwd'); p && p.focus(); }, 80);
@@ -114,7 +117,8 @@ async function doLogin(form) {
 async function loadProducts() { const d = await api('GET', '/api/products?t=' + Date.now()); S.products = d.produits || []; }
 async function loadOrders() { const d = await api('GET', '/api/orders'); S.orders = (d.orders || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
 async function loadVisits() { try { const d = await api('GET', '/api/visit'); S.visits = d.days || {}; } catch (e) { if (e.auth) throw e; } }
-async function loadAll() { await Promise.all([loadProducts(), loadOrders(), loadVisits()]); S.loaded = true; }
+async function loadShop() { try { const d = await api('GET', '/api/shop?t=' + Date.now()); S.shop = d.shop; } catch (e) { if (e.auth) throw e; } }
+async function loadAll() { await Promise.all([loadProducts(), loadOrders(), loadVisits(), loadShop()]); S.loaded = true; }
 
 async function start() {
   app.innerHTML = '<div class="boot"><img src="/assets/logo-160.webp" alt="" width="96" height="96"><p>Chargement…</p></div>';
@@ -180,7 +184,12 @@ function renderHome() {
     <h2 class="sec">Les 5 articles les plus commandés</h2>
     <div class="card">${top.length ? top.map((p, i) => `<div class="rank"><span class="n">${i + 1}</span><div class="t"><b>${esc(p.nom)}</b><div class="bar"><i style="width:${Math.round(p.q / topMax * 100)}%"></i></div></div><span class="v">${p.q}</span></div>`).join('') : '<div class="empty"><b>Pas encore de commande</b>Dès qu’une cliente commande, vous le verrez ici 💖</div>'}</div>
     <h2 class="sec">D’où viennent vos clientes</h2>
-    <div class="card">${srcList.length ? srcList.map(([k, n]) => `<div class="rank"><div class="t"><b>${SRC[k] || k}</b><div class="bar"><i style="width:${Math.round(n / srcTot * 100)}%"></i></div></div><span class="v">${n} <small style="font-weight:500;color:var(--muted)">(${Math.round(n / srcTot * 100)} %)</small></span></div>`).join('') : '<div class="empty"><b>Rien pour l’instant</b>Les sources (Facebook, TikTok, direct…) apparaîtront avec les commandes.</div>'}</div>`;
+    <div class="card">${srcList.length ? srcList.map(([k, n]) => `<div class="rank"><div class="t"><b>${SRC[k] || k}</b><div class="bar"><i style="width:${Math.round(n / srcTot * 100)}%"></i></div></div><span class="v">${n} <small style="font-weight:500;color:var(--muted)">(${Math.round(n / srcTot * 100)} %)</small></span></div>`).join('') : '<div class="empty"><b>Rien pour l’instant</b>Les sources (Facebook, TikTok, direct…) apparaîtront avec les commandes.</div>'}</div>
+    <h2 class="sec">Ma boutique</h2>
+    <div class="card"><p style="margin:0 0 4px"><b>${esc(S.shop && S.shop.adresse ? S.shop.adresse : 'Adresse pas encore indiquée')}</b></p>
+      <p class="hint" style="margin:0 0 14px">${S.shop && (S.shop.adresse || S.shop.lat != null || S.shop.maps) ? 'Ces informations s’affichent sur la page « Contact » du site.' : 'Sans adresse, le site affiche « Conakry, Guinée » avec une carte de Conakry.'}</p>
+      <button class="btn" data-act="shop">${ic('edit')} Adresse, carte et horaires</button>
+      ${installBtn() ? `<div style="margin-top:12px">${installBtn()}</div>` : ''}</div>`;
 }
 
 /* ---------- COMMANDES ---------- */
@@ -321,12 +330,12 @@ async function decode(file) {
   catch (e) { return await new Promise((ok, ko) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { ok(im); }; im.onerror = () => ko(new Error('Photo illisible')); im.src = u; }); }
 }
 const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
-async function shrink(img, max, q) {
+async function shrink(img, max, q, qj = 0.85) {
   const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight; const k = Math.min(1, max / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
   let b = await toBlob(c, 'image/webp', q);
-  if (!b || b.type !== 'image/webp') b = await toBlob(c, 'image/jpeg', 0.85); // repli si le navigateur ne sait pas faire du WebP
+  if (!b || b.type !== 'image/webp') b = await toBlob(c, 'image/jpeg', qj); // repli si le navigateur ne sait pas faire du WebP
   return b;
 }
 async function sendBlob(blob, query = '') {
@@ -340,9 +349,9 @@ async function sendBlob(blob, query = '') {
 async function uploadPhoto(ph) {
   ph.state = 'up'; refreshPhotos();
   try {
-    if (!ph.main) { const img = await decode(ph.file); ph.main = await shrink(img, 900, 0.82); ph.thumb = await shrink(img, 360, 0.78); if (img.close) img.close(); }
+    if (!ph.main) { const img = await decode(ph.file); ph.small = Math.max(img.width || img.naturalWidth, img.height || img.naturalHeight) < 900; ph.main = await shrink(img, 1600, 0.9, 0.92); ph.thumb = await shrink(img, 600, 0.82, 0.85); if (img.close) img.close(); }
     const r = await sendBlob(ph.main);
-    ph.url = r.url; ph.state = 'ok';
+    ph.url = r.url; ph.state = 'ok'; if (ph.small) toast('Cette photo est assez petite : elle risque d’être un peu floue. Une photo plus grande sera plus nette.', true);
     try { await sendBlob(ph.thumb, '?thumbOf=' + r.id); } catch (e) { /* la miniature est facultative */ }
   } catch (e) { ph.state = 'err'; ph.error = e.message; if (!e.auth) toast(e.message && e.message !== 'Photo illisible' ? e.message : 'Cette photo n’a pas pu être envoyée. Touchez « Réessayer ».', true); }
   refreshPhotos();
@@ -376,6 +385,38 @@ async function saveProduct() {
     const d = F._id ? await api('PUT', '/api/products', { id: F._id, ...payload }) : await api('POST', '/api/products', payload);
     upsert(d.produit); const wasNew = !F._id; F = null; closeSheet(); if (S.tab === 'products') { S.pq = ''; renderProducts(); } toast(wasNew ? 'Article ajouté ✓' : 'Article modifié ✓');
   } catch (e) { F._saving = false; btn.disabled = false; fail(e); }
+}
+
+/* ---------- MA BOUTIQUE ---------- */
+function showShop() {
+  const sh = S.shop || {};
+  openSheet('Ma boutique', `<div class="stack"><p class="hint" style="margin:0">Ces informations apparaissent sur la page « Contact » du site. Tout est facultatif.</p>
+    <div class="fgroup"><label for="s-adr">Adresse ou quartier</label><input class="input" id="s-adr" maxlength="200" value="${esc(sh.adresse || '')}" placeholder="Ex. Kipé, Ratoma, Conakry" autocomplete="off"></div>
+    <div class="card"><div class="lab" style="font-weight:700;margin-bottom:6px">Position sur la carte</div>
+      <button class="btn" data-act="geo" id="geoBtn">📍 Utiliser ma position actuelle</button>
+      <p class="hint">Faites-le quand vous êtes dans la boutique. La carte du site sera alors précise.</p>
+      <div class="grid2"><div class="fgroup" style="margin:0"><label for="s-lat">Latitude</label><input class="input" id="s-lat" inputmode="decimal" value="${sh.lat == null ? '' : sh.lat}" placeholder="9.6412"></div>
+      <div class="fgroup" style="margin:0"><label for="s-lng">Longitude</label><input class="input" id="s-lng" inputmode="decimal" value="${sh.lng == null ? '' : sh.lng}" placeholder="-13.5784"></div></div></div>
+    <div class="fgroup"><label for="s-maps">Lien Google Maps (facultatif)</label><input class="input" id="s-maps" type="url" inputmode="url" maxlength="500" value="${esc(sh.maps || '')}" placeholder="https://maps.app.goo.gl/…" autocapitalize="none" autocorrect="off"><small>Dans Google Maps : touchez votre lieu, puis « Partager », puis copiez le lien.</small></div>
+    <div class="fgroup"><label for="s-hor">Horaires (facultatif)</label><textarea class="input" id="s-hor" maxlength="800" placeholder="Lundi – Samedi : 9h – 19h&#10;Dimanche : fermé">${esc((sh.horaires || []).join('\n'))}</textarea><small>Une ligne par jour ou par période. Laissez vide pour ne pas afficher d’horaires.</small></div></div>`,
+    `<button class="btn ghost" style="flex:1" data-act="closesheet">Annuler</button><button class="btn" style="flex:2" id="shopSave" data-act="saveshop">${ic('ok')} Enregistrer</button>`);
+}
+function useMyPosition(btn) {
+  if (!navigator.geolocation) { toast('Votre téléphone ne permet pas de trouver la position. Tapez les coordonnées à la main.', true); return; }
+  const old = btn.innerHTML; btn.disabled = true; btn.textContent = 'Recherche de votre position…';
+  navigator.geolocation.getCurrentPosition(p => {
+    $('#s-lat').value = p.coords.latitude.toFixed(6); $('#s-lng').value = p.coords.longitude.toFixed(6);
+    btn.disabled = false; btn.innerHTML = old; toast('Position trouvée ✓ Pensez à enregistrer');
+  }, err => {
+    btn.disabled = false; btn.innerHTML = old;
+    toast(err && err.code === 1 ? 'Position refusée. Autorisez la localisation pour ce site dans les réglages du navigateur.' : 'Impossible de trouver votre position. Essayez dehors ou réessayez dans un instant.', true);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+async function saveShop() {
+  const body = { adresse: $('#s-adr').value.trim(), maps: $('#s-maps').value.trim(), lat: $('#s-lat').value.trim(), lng: $('#s-lng').value.trim(), horaires: $('#s-hor').value };
+  const btn = $('#shopSave'); btn.disabled = true;
+  try { const d = await api('PUT', '/api/shop', body); S.shop = d.shop; closeSheet(); if (S.tab === 'home') rerender(); toast('Informations de la boutique enregistrées ✓'); }
+  catch (e) { btn.disabled = false; fail(e); }
 }
 
 /* ---------- CLIENTES ---------- */
@@ -480,6 +521,10 @@ document.addEventListener('click', async e => {
   switch (d.act) {
     case 'eye': { const i = $('#pwd'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Cacher' : 'Voir'; i.focus(); break; }
     case 'retry': start(); break;
+    case 'install': AMInstall.open(); break;
+    case 'shop': showShop(); break;
+    case 'geo': useMyPosition(t); break;
+    case 'saveshop': saveShop(); break;
     case 'refresh': { t.disabled = true; try { await loadAll(); show(S.tab); toast('Liste mise à jour ✓'); } catch (er) { fail(er); } t.disabled = false; break; }
     case 'logout': { if (await confirmBox({ title: 'Se déconnecter ?', text: 'Vous devrez retaper votre mot de passe pour revenir.', yes: 'Oui, me déconnecter', no: 'Rester connectée', danger: false })) { try { await api('POST', '/api/logout', {}); } catch (er) { /* ok */ } showLogin(); } break; }
     case 'addprod': showForm(null); break;
@@ -501,6 +546,8 @@ setInterval(async () => {
 }, 60000);
 
 /* ---------- démarrage ---------- */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if (window.AMInstall) AMInstall.init({ banner: false, name: 'AM Gestion', icon: '/icons/gestion-192.png' });
 (async () => {
   try { const me = await api('GET', '/api/me'); if (me.admin) { try { localStorage.setItem('amcs_admin', '1'); } catch (e) { /* ok */ } start(); } else showLogin(me.configured === false ? 'L’espace de gestion n’est pas encore activé sur ce site.' : ''); }
   catch (e) { showLogin(e.offline ? e.message : ''); }

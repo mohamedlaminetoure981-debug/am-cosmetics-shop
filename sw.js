@@ -1,6 +1,6 @@
 // Service worker AM Cosmetics&Shop : site hors-ligne + cache des images
-const VERSION = 'amcs-v2';
-const SHELL = ['./','index.html','css/style.css','js/app.js','js/config.js','products.json','manifest.webmanifest','assets/logo.webp','assets/logo-160.webp','assets/logo-192.png','assets/favicon.png'];
+const VERSION = 'amcs-v3';
+const SHELL = ['./','index.html','css/style.css','js/app.js','js/config.js','js/install.js','products.json','manifest.webmanifest','assets/logo.webp','assets/logo-160.webp','icons/icon-192.png','icons/apple-touch-icon.png','icons/favicon-32.png'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{

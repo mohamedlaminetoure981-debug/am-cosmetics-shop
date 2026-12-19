@@ -108,3 +108,32 @@ export function status(v) {
   if (!STATUSES.includes(v)) bad('Statut non valide.');
   return v;
 }
+
+// ---- Informations de la boutique (page Contact) ----
+const MAPS_HOSTS = /^(www\.)?(google\.[a-z.]+|maps\.google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl|g\.page|share\.google)$/i;
+export function shop(b) {
+  if (!b || typeof b !== 'object') bad('Informations non valides.');
+  const adresse = str(b.adresse, "L'adresse", { max: 200 });
+  let maps = typeof b.maps === 'string' ? b.maps.trim() : '';
+  if (maps) {
+    let u; try { u = new URL(maps); } catch { bad('Le lien Google Maps ne semble pas valide.'); }
+    if (u.protocol !== 'https:' || !MAPS_HOSTS.test(u.hostname) || maps.length > 500) bad('Le lien doit venir de Google Maps (il commence par https://maps.app.goo.gl ou https://www.google.com/maps).');
+    maps = u.toString();
+  }
+  const coord = (v, label, lim) => {
+    if (v === '' || v == null) return null;
+    const n = typeof v === 'string' ? Number(v.replace(',', '.').trim()) : v;
+    if (typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > lim) bad(`${label} : nombre non valide.`);
+    return Math.round(n * 1e6) / 1e6;
+  };
+  let lat = coord(b.lat, 'Latitude', 90), lng = coord(b.lng, 'Longitude', 180);
+  if ((lat == null) !== (lng == null)) bad('Indiquez la latitude ET la longitude, ou aucune des deux.');
+  let horaires = [];
+  if (b.horaires != null) {
+    const lines = Array.isArray(b.horaires) ? b.horaires : String(b.horaires).split(/\r?\n/);
+    if (lines.length > 40) bad('Horaires : trop de lignes.');
+    horaires = lines.map((l) => str(l, 'Horaires', { max: 80 })).filter(Boolean);
+    if (horaires.length > 10) bad('Horaires : 10 lignes au maximum.');
+  }
+  return { adresse, maps, lat, lng, horaires };
+}

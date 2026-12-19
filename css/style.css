@@ -53,7 +53,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .desk-nav{display:none}
 
 /* Barre d'onglets */
-.tabbar{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;height:var(--tab-h);border-radius:24px;display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 14px 34px -12px rgba(194,24,75,.5)}
+.tabbar{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;height:var(--tab-h);border-radius:24px;display:grid;grid-template-columns:repeat(6,1fr);box-shadow:0 14px 34px -12px rgba(194,24,75,.5)}
 .tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;color:#7c5a69;transition:color .25s}
 .tab svg{width:25px;height:25px;transition:transform .3s}
 .tab.on{color:var(--magenta)}
@@ -64,7 +64,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .count.zero{transform:scale(0)}
 .count.bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.7)}100%{transform:scale(1)}}
-.pill{position:absolute;top:6px;left:0;width:20%;height:calc(100% - 12px);z-index:0;transition:transform .4s cubic-bezier(.3,1.3,.5,1),opacity .2s;opacity:0;pointer-events:none}
+.pill{position:absolute;top:6px;left:0;width:calc(100% / 6);height:calc(100% - 12px);z-index:0;transition:transform .4s cubic-bezier(.3,1.3,.5,1),opacity .2s;opacity:0;pointer-events:none}
 .pill::before{content:"";position:absolute;left:10%;right:10%;top:0;bottom:0;border-radius:18px;background:linear-gradient(180deg,rgba(248,200,220,.85),rgba(255,255,255,.4));box-shadow:0 0 18px rgba(238,111,160,.7),inset 0 0 0 1px rgba(201,150,43,.5)}
 .pill::after{content:"";position:absolute;left:34%;right:34%;bottom:-5px;height:4px;border-radius:4px;background:var(--gold-grad);box-shadow:0 0 10px #F5D78E}
 
@@ -115,6 +115,7 @@ main{max-width:1180px;margin:0 auto;padding:calc(var(--top-h) + env(safe-area-in
 .bubble:active .rg,.bubble:hover .rg{transform:scale(1.07) rotate(-3deg)}
 .bubble .rg span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;border:3px solid #fff;background:#fde3ec}
 .bubble img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.bubble img.wide{object-fit:contain;object-position:center;padding:13%;background:linear-gradient(180deg,#fff,#FFF1F4 70%,#FBE0E9)}
 
 /* Rails */
 .rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -137,7 +138,7 @@ main{max-width:1180px;margin:0 auto;padding:calc(var(--top-h) + env(safe-area-in
 .skel.ld::after{display:none}
 @keyframes skel{to{transform:translateX(100%)}}
 .ph img{width:100%;height:100%;object-fit:cover;object-position:center 18%;opacity:0;transition:opacity .5s,transform .6s}
-.ph img.contain{object-fit:contain;object-position:center;background:#fff}
+.ph img.contain{object-fit:contain;object-position:center;background:linear-gradient(180deg,#fff,#FFF1F4 70%,#FBE0E9)}
 .skel.ld img{opacity:1}
 .card:hover .ph img{transform:scale(1.04)}
 .badge{position:absolute;top:10px;left:10px;z-index:2;padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--rose),var(--magenta));box-shadow:0 0 12px rgba(238,111,160,.8)}
@@ -223,7 +224,7 @@ select,input,textarea{font:inherit;color:inherit}
 .ci-in{position:relative;display:flex;gap:12px;padding:10px;background:rgba(255,255,255,.96);border-radius:22px;touch-action:pan-y;transition:transform .3s;will-change:transform;box-shadow:0 8px 22px -14px rgba(194,24,75,.5)}
 .ci-in.drag{transition:none}
 .ci img{width:78px;height:98px;border-radius:14px;object-fit:cover;object-position:center 18%;flex:none;background:#fbe0e9}
-.ci img.contain{object-fit:contain;background:#fff}
+.ci img.contain{object-fit:contain;background:linear-gradient(180deg,#fff,#FFF1F4)}
 .ci-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .ci-b h3{font-family:var(--sans);font-size:13.5px;font-weight:500;line-height:1.3}
 .ci-b small{color:#7c5a69;font-size:12px}
@@ -252,6 +253,22 @@ select,input,textarea{font:inherit;color:inherit}
 .banner ol{margin:10px 0 0;padding-left:20px;font-size:13.5px;color:#5d3f4e}
 .card .btn{margin:0 12px 14px;padding:11px 10px;font-size:13px}
 .card.soon .meta{padding-bottom:10px}
+
+/* Page Contact */
+.contact{padding:0 16px;display:grid;gap:14px}
+.ct-card{border-radius:26px;padding:18px;box-shadow:var(--shadow);display:grid;gap:12px}
+.ct-card h2{font-size:21px;display:flex;align-items:center;gap:10px}
+.ct-card h2 svg{color:var(--magenta);width:24px;height:24px}
+.ct-addr{margin:-4px 0 0;font-size:16px;font-weight:500}
+.mapbox{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(201,150,43,.7),0 10px 24px -14px rgba(194,24,75,.5);background:linear-gradient(135deg,#fde3ec,#fff1f4)}
+.mapbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.hours{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hours li{padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.7);font-weight:500;font-size:15px}
+.ct-inst{text-align:center;margin:4px 0 96px}
+.ct-inst .link{color:var(--magenta);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.contact .btn svg{width:22px;height:22px}
+@media (max-width:380px){.tab{font-size:9px}.tab svg{width:23px;height:23px}}
+@media (min-width:900px){.contact{max-width:640px;margin:0 auto}}
 
 /* Toast & bulle panier */
 #toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + 86px + env(safe-area-inset-bottom));z-index:60;transform:translate(-50%,20px);opacity:0;padding:12px 20px;border-radius:999px;background:rgba(27,15,23,.9);color:#fff;font-size:13.5px;font-weight:500;pointer-events:none;transition:all .35s;max-width:90vw;text-align:center;box-shadow:0 0 0 1px rgba(245,215,142,.6),0 10px 30px -8px rgba(0,0,0,.4)}

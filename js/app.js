@@ -14,6 +14,9 @@ const CATS = [
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fmtWa = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const IMGW = {"creme-anti-taches":235,"ecouteurs-sans-fil":900,"gummies-bbl":558,"perruque-afro-cuivree":900,"perruque-boucles-caramel":900,"perruque-kinky-noire":900,"perruque-lisse-miel-frange":900,"perruque-lisse-noire-longue":620,"perruque-ondulee-miel":900,"perruque-ondulee-noir-chatain":900,"robe-bordeaux-decollete":820,"robe-imprimee-tropicale":607,"robe-imprimee-violette":311,"robe-noire-col-montant":588,"robe-peche-epaules":687,"robe-rose-drapee":778,"robe-rose-halter":588,"robe-rose-manches-bouffantes":494,"robe-rouge-carmin":494,"robe-sirene-bustier-rose":494,"robe-sirene-bustier-rouge":494,"robe-sirene-dentelle-chocolat":494,"robe-sirene-dentelle-collage":492,"robe-verte-voile":494,"robe-voile-creme":298,"robe-voile-marron":272,"robe-voile-noire-2":266,"robe-voile-noire":298,"robe-voile-rouge-2":272,"robe-voile-rouge":266};
+const photoW = u => { const m=/images\/produits\/([a-z0-9-]+)\.webp$/.exec(u); return m?(IMGW[m[1]]||900):1600; };
+const srcsetOf = u => { const tw = u.indexOf('/api/img/')===0?600:400, mw = photoW(u); return mw>tw+80 ? `${thumb(u)} ${tw}w, ${u} ${mw}w` : ''; };
 const thumb = p => p.replace(/\.(webp|jpg|png)$/,'-t.$1');
 const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const store = {
@@ -22,6 +25,7 @@ const store = {
 };
 
 let P = [];           // produits
+let SHOP = {adresse:'',maps:'',lat:null,lng:null,horaires:[]};   // infos boutique (page Contact)
 let cart = store.get('amcs_cart_v1',[]);
 let profile = store.get('amcs_profile_v1',{nom:'',tel:'',quartier:''});
 const view = $('#view');
@@ -45,6 +49,11 @@ const px = (ev,data,custom) => { try{ if(window.fbq) custom?fbq('trackCustom',ev
 const sourceLabel = () => { const o = store.get('amcs_utm',null); if(!o) return ''; return [o.utm_source,o.utm_medium,o.utm_campaign].filter(Boolean).join(' / '); };
 
 /* ---------- WhatsApp ---------- */
+const PHONE_INTL = '+'+CFG.WHATSAPP, PHONE_SHOW = '+224 663 15 33 78';
+const shopAddr = () => SHOP.adresse || 'Conakry, Guinée';
+const hasCoords = () => typeof SHOP.lat==='number' && typeof SHOP.lng==='number';
+const mapEmbed = () => hasCoords() ? `https://maps.google.com/maps?q=${SHOP.lat},${SHOP.lng}&z=16&output=embed` : `https://maps.google.com/maps?q=${encodeURIComponent(shopAddr()+(SHOP.adresse&&!/conakry/i.test(SHOP.adresse)?', Conakry':''))}&z=${SHOP.adresse?15:12}&output=embed`;
+const mapDir = () => hasCoords() ? `https://www.google.com/maps/dir/?api=1&destination=${SHOP.lat},${SHOP.lng}` : (SHOP.maps || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(shopAddr()+(SHOP.adresse&&!/conakry/i.test(SHOP.adresse)?', Conakry':''))}`);
 const waUrl = txt => `https://wa.me/${CFG.WHATSAPP}?text=${encodeURIComponent(txt)}`;
 const withSource = txt => { const s = sourceLabel(); return s ? `${txt}\n\n📣 Source : ${s}` : txt; };
 function setWaLinks(){ $$('[data-wa="hello"]').forEach(a=>a.href = waUrl(withSource(`Bonjour ${CFG.SHOP_NAME} 💖\nJe souhaite avoir des informations sur vos produits.`))); }
@@ -84,13 +93,17 @@ function flyToCart(fromEl){
   ],{duration:780,easing:'cubic-bezier(.45,.05,.55,.95)'});
   an.onfinish = () => { el.remove(); };
 }
+// Cadre 4/5 : on garde la photo entière dès que le format s'en éloigne trop (paysage, très haute, carrée…).
+const needsContain = r => r<0.68||r>0.95;
 function imgLoaded(img){
   const ph = img.parentNode; ph.classList.add('ld');
-  const r = img.naturalWidth/img.naturalHeight; if(r<0.55||r>1.3) img.classList.add('contain');
+  if(img.naturalWidth && needsContain(img.naturalWidth/img.naturalHeight)) img.classList.add('contain');
 }
 window.IMGL = imgLoaded;
-function hydrateImgs(root){ $$('.ph img',root).forEach(i=>{ if(i.complete && i.naturalWidth) imgLoaded(i); }); $$('.ci img',root).forEach(i=>{ const f=()=>{ if(i.naturalWidth/i.naturalHeight<0.55) i.classList.add('contain'); }; i.complete?f():i.addEventListener('load',f); }); }
-const imgTag = (src,alt,eager) => `<img src="${esc(src)}" alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onload="IMGL(this)" onerror="this.parentNode.classList.add('ld')">`;
+window.BUBL = img => { if(img.naturalWidth/img.naturalHeight>1.05) img.classList.add('wide'); };
+function hydrateImgs(root){ $$('.ph img',root).forEach(i=>{ if(i.complete && i.naturalWidth) imgLoaded(i); }); $$('.ci img',root).forEach(i=>{ const f=()=>{ if(needsContain(i.naturalWidth/i.naturalHeight)) i.classList.add('contain'); }; i.complete?f():i.addEventListener('load',f); }); }
+const imgTag = (src,alt,eager,full,sizes) => { const ss = full?srcsetOf(full):''; return `<img src="${esc(src)}" ${ss?`srcset="${esc(ss)}" sizes="${esc(sizes||'100vw')}"`:''} alt="${esc(alt)}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" onload="IMGL(this)" onerror="this.parentNode.classList.add('ld')">`; };
+const CARD_SIZES = '(min-width:900px) 25vw,(min-width:600px) 33vw,48vw';
 
 /* ---------- Cartes ---------- */
 function card(p,i,opts={}){
@@ -98,7 +111,7 @@ function card(p,i,opts={}){
   return `<a class="card reveal ${soon?'soon':''}" href="#/produit/${esc(p.id)}" style="--i:${i%6}" data-tilt>
     <span class="ring"></span>
     <div class="card-in">
-      <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
+      <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom,false,p.photos[0],CARD_SIZES)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
       <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div>
       ${soon&&!p.epuise?`<button class="btn btn-ghost" data-act="reserve" data-id="${esc(p.id)}" type="button">Réserver</button>`:''}
     </div></a>`;
@@ -120,7 +133,7 @@ const pages = {
       <a class="btn btn-glow" href="#/categories">Découvrir la boutique</a>
     </section>
     <section class="sec"><div class="sec-h reveal"><h2>Nos univers</h2></div>
-      <div class="bubbles">${CATS.map((c,i)=>`<a class="bubble reveal" style="--i:${i}" href="#/categories/${c.id}"><span class="rg"><span><img src="images/produits/${c.img}-t.webp" alt="${c.nom}" loading="lazy" width="100" height="100"></span></span>${c.nom}</a>`).join('')}</div>
+      <div class="bubbles">${CATS.map((c,i)=>`<a class="bubble reveal" style="--i:${i}" href="#/categories/${c.id}"><span class="rg"><span><img src="images/produits/${c.img}-t.webp" alt="${c.nom}" loading="lazy" width="100" height="100" onload="BUBL(this)"></span></span>${c.nom}</a>`).join('')}</div>
     </section>
     ${news.length?`<section class="sec"><div class="sec-h reveal"><h2 class="gold-text">Nouveautés</h2><a href="#/categories">Tout voir</a></div>
       <div class="rail">${news.map((p,i)=>card(p,i)).join('')}</div></section>`:''}
@@ -132,7 +145,7 @@ const pages = {
       <div class="glass reveal" style="--i:1"><svg><use href="#i-wallet"/></svg><span>Paiement Orange Money<small>Rapide et sécurisé</small></span></div>
       <div class="glass reveal" style="--i:2"><svg><use href="#i-chat"/></svg><span>Commande sur WhatsApp<small>Une vraie conseillère vous répond</small></span></div>
     </div></section>
-    <p class="foot reveal"><b class="gold-text">AM Cosmetics&amp;Shop</b><br>Conakry, Guinée · WhatsApp +224 663 15 33 78</p>`;
+    <p class="foot reveal"><b class="gold-text">AM Cosmetics&amp;Shop</b><br>${esc(shopAddr())} · WhatsApp ${PHONE_SHOW}</p>`;
   },
 
   categories(arg){
@@ -164,7 +177,7 @@ const pages = {
     const soon = p.arrivage;
     return `<div class="pdp">
       <div class="gal reveal">
-        <div class="gal-track" id="gal">${p.photos.map((ph,i)=>`<div class="ph skel">${imgTag(ph,p.nom+' – photo '+(i+1),i===0)}</div>`).join('')}</div>
+        <div class="gal-track" id="gal">${p.photos.map((ph,i)=>`<div class="ph skel">${imgTag(ph,p.nom+' – photo '+(i+1),i===0,ph,'(min-width:900px) 560px,100vw')}</div>`).join('')}</div>
         ${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}
         ${p.photos.length>1?`<div class="dots" id="dots">${p.photos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
       </div>
@@ -221,6 +234,25 @@ const pages = {
     <p class="ok-line" style="margin-top:16px"><svg><use href="#i-lock"/></svg>Votre commande s'envoie par WhatsApp. Paiement Orange Money à la confirmation.</p>`;
   },
 
+  contact(){
+    const msg = withSource(`Bonjour ${CFG.SHOP_NAME} 💖\nJ'aimerais avoir quelques renseignements, s'il vous plaît. Merci beaucoup !`);
+    return `<div class="wrap reveal"><h1 style="font-size:28px;margin:4px 0 6px">Contactez-nous</h1><p class="lead" style="margin:0 0 16px">Une vraie conseillère vous répond avec plaisir.</p></div>
+    <div class="contact">
+      <section class="glass ct-card reveal">
+        <a class="btn btn-wa btn-glow btn-block" href="${esc(waUrl(msg))}" target="_blank" rel="noopener"><svg style="stroke:#fff"><use href="#i-wa"/></svg> Écrire sur WhatsApp</a>
+        <a class="btn btn-ghost btn-block" href="tel:${PHONE_INTL}"><svg><use href="#i-phone"/></svg> Appeler ${PHONE_SHOW}</a>
+      </section>
+      <section class="glass ct-card reveal" style="--i:1">
+        <h2><svg><use href="#i-pin"/></svg> Notre boutique</h2>
+        <p class="ct-addr">${esc(shopAddr())}</p>
+        <div class="mapbox"><iframe title="Carte : ${esc(shopAddr())}" src="${esc(mapEmbed())}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+        <a class="btn btn-block" href="${esc(mapDir())}" target="_blank" rel="noopener"><svg style="stroke:#fff"><use href="#i-nav"/></svg> Itinéraire</a>
+      </section>
+      ${SHOP.horaires&&SHOP.horaires.length?`<section class="glass ct-card reveal" style="--i:2"><h2><svg><use href="#i-clock"/></svg> Horaires</h2><ul class="hours">${SHOP.horaires.map(h=>`<li>${esc(h)}</li>`).join('')}</ul></section>`:''}
+      <p class="ct-inst reveal" id="ctInst" ${window.AMInstall&&AMInstall.canShow()?'':'hidden'}><button type="button" class="link" data-act="install">Installer l'appli sur mon téléphone</button></p>
+    </div>`;
+  },
+
   arrivage(){
     const soon = P.filter(p=>p.arrivage);
     return `<div class="banner glass reveal"><h1 class="gold-text">Prochain arrivage</h1>
@@ -254,11 +286,11 @@ function render(){
 function afterRender(r){
   hydrateImgs(view);
   // onglets
-  const tabIdx = {home:0,categories:1,produit:1,recherche:2,panier:3}[r.name];
+  const tabIdx = {home:0,categories:1,produit:1,recherche:2,panier:3,contact:4}[r.name];
   $$('.tab[data-tab]').forEach(t=>t.classList.toggle('on',+t.dataset.tab===tabIdx));
   const pill = $('.pill'); if(tabIdx==null){ pill.style.opacity=0; } else { pill.style.opacity=1; pill.style.transform=`translateX(${tabIdx*100}%)`; }
   $$('.desk-nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===(r.name==='produit'?'categories':r.name)||(r.name==='home'&&a.dataset.nav==='home')));
-  $('.back').hidden = !(r.name==='produit'||(r.name==='categories'&&r.arg)||r.name==='arrivage');
+  $('.back').hidden = !(r.name==='produit'||(r.name==='categories'&&r.arg)||r.name==='arrivage'||r.name==='contact');
   document.title = r.name==='produit'&&byId(r.arg) ? `${byId(r.arg).nom} – AM Cosmetics&Shop` : 'AM Cosmetics&Shop – Perruques, robes, beauté à Conakry';
   setupReveal(); setupTilt();
   if(r.name==='home') sparkles();
@@ -397,6 +429,7 @@ document.addEventListener('click',e=>{
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act, r = current;
   const p = r.name==='produit' ? byId(r.arg) : null;
+  if(act==='install'){ e.preventDefault(); window.AMInstall&&AMInstall.open(); return; }
   if(act==='back'){ if(navs>0) history.back(); else location.hash = r.name==='produit'&&p ? (p.arrivage?'#/arrivage':'#/categories/'+p.categorie) : (r.name==='arrivage'?'#/':'#/categories'); return; }
   if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); const rp = byId(b.dataset.id); if(!rp||rp.epuise) return;
     if(b.dataset.detail){ const sizes = (rp.tailles&&rp.tailles.length)?rp.tailles:(rp.longueurs||[]); if(sizes.length&&!sel.size){ needSize(); return; } reserve(rp,sel); } else reserve(rp); return; }
@@ -429,10 +462,12 @@ function trackProduct(id){ if(isAdminDevice()||seen('v_'+id)) return; beacon({p:
 /* ---------- Démarrage ---------- */
 function hideLoader(){ const l=$('#loader'); l.classList.add('off'); setTimeout(()=>l.remove(),600); }
 const t0 = performance.now();
+if(window.AMInstall) AMInstall.init({banner:true,name:'AM Cosmetics',icon:'/icons/icon-192.png'});
 const getJson = (u,ms) => { const c = ('AbortController' in window)?new AbortController():null; const t = c&&setTimeout(()=>c.abort(),ms); return fetch(u,{cache:'no-cache',signal:c&&c.signal}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).finally(()=>clearTimeout(t)); };
 // Les produits viennent de l'API ; products.json sert de secours si elle ne répond pas.
+const shopP = getJson('/api/shop',4000).then(d=>{ if(d&&d.shop) SHOP = Object.assign(SHOP,d.shop); }).catch(()=>{});
 getJson('/api/products',6000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
-  .catch(()=>getJson('products.json',8000)).then(d=>{ P = d.produits||[]; }).catch(()=>{ P=[]; }).then(()=>{
+  .catch(()=>getJson('products.json',8000)).then(d=>{ P = d.produits||[]; }).catch(()=>{ P=[]; }).then(()=>shopP).then(()=>{
   // nettoyer le panier : produits supprimés ou épuisés
   const before = cart.length; cart = cart.filter(i=>{ const p=byId(i.id); return p&&!p.epuise; }); saveCart();
   if(cart.length<before) setTimeout(()=>toast('Un article n\'est plus disponible : il a été retiré du panier'),900);

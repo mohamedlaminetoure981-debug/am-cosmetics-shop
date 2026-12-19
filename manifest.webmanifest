@@ -1,17 +1,18 @@
 {
+  "id": "/",
   "name": "AM Cosmetics&Shop",
   "short_name": "AM Cosmetics",
   "description": "Perruques, robes, beauté et accessoires à Conakry. Beauté • Soin • Confiance.",
   "lang": "fr",
-  "start_url": "./index.html?source=pwa",
-  "scope": "./",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF1F4",
   "theme_color": "#EE6FA0",
   "icons": [
-    {"src": "assets/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "assets/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "assets/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

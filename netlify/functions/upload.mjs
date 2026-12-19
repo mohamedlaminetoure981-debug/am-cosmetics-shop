@@ -4,7 +4,7 @@ import { handle, json, HttpError, db } from '../lib/db.mjs';
 import { requireAdmin } from '../lib/auth.mjs';
 
 export const config = { path: '/api/upload' };
-const MAX = 1_500_000;
+const MAX = 3_000_000;
 
 function sniff(buf) {
   if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return ['webp', 'image/webp'];
