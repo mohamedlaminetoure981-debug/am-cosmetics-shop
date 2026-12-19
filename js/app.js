@@ -14,7 +14,7 @@ const CATS = [
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 const fmtWa = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
-const thumb = p => p.replace('.webp','-t.webp');
+const thumb = p => p.replace(/\.(webp|jpg|png)$/,'-t.$1');
 const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -98,9 +98,9 @@ function card(p,i,opts={}){
   return `<a class="card reveal ${soon?'soon':''}" href="#/produit/${esc(p.id)}" style="--i:${i%6}" data-tilt>
     <span class="ring"></span>
     <div class="card-in">
-      <div class="ph skel">${imgTag(thumb(p.photos[0]),p.nom)}${soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':'')}</div>
+      <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
       <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div>
-      ${soon?`<button class="btn btn-ghost" data-act="reserve" data-id="${esc(p.id)}" type="button">Réserver</button>`:''}
+      ${soon&&!p.epuise?`<button class="btn btn-ghost" data-act="reserve" data-id="${esc(p.id)}" type="button">Réserver</button>`:''}
     </div></a>`;
 }
 const gridHtml = (list) => list.length ? `<div class="grid">${list.map((p,i)=>card(p,i)).join('')}</div>` : '';
@@ -165,7 +165,7 @@ const pages = {
     return `<div class="pdp">
       <div class="gal reveal">
         <div class="gal-track" id="gal">${p.photos.map((ph,i)=>`<div class="ph skel">${imgTag(ph,p.nom+' – photo '+(i+1),i===0)}</div>`).join('')}</div>
-        ${soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':'')}
+        ${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}
         ${p.photos.length>1?`<div class="dots" id="dots">${p.photos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
       </div>
       <div>
@@ -177,14 +177,14 @@ const pages = {
           <div class="swatches" id="sws">${colors.map((c,i)=>`<button type="button" class="sw ${i===0?'on':''}" data-act="color" data-i="${i}" aria-label="${esc(c.nom)}" title="${esc(c.nom)}"><i style="background:${esc(c.hex)}"></i></button>`).join('')}</div></div>`:''}
         ${sizes.length?`<div class="opt reveal" style="--i:4" id="sizeBox"><span class="lab">${sizeLabel} : <b id="sizeLab">à choisir</b></span>
           <div class="sizes">${sizes.map(s=>`<button type="button" class="size" data-act="size" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`:''}
-        ${soon?'':`<div class="opt reveal" style="--i:5"><span class="lab">Quantité</span>
+        ${soon||p.epuise?'':`<div class="opt reveal" style="--i:5"><span class="lab">Quantité</span>
           <div class="qty"><button type="button" data-act="q-" aria-label="Moins"><svg><use href="#i-minus"/></svg></button><output id="qv">1</output><button type="button" data-act="q+" aria-label="Plus"><svg><use href="#i-plus"/></svg></button></div></div>`}
-        ${soon?`<div class="note glass reveal"><svg><use href="#i-wallet"/></svg><span>Ce modèle arrive bientôt. Réservez-le dès maintenant : <b>une avance par Orange Money confirme votre réservation.</b></span></div>`
+        ${p.epuise?`<div class="note glass reveal"><svg><use href="#i-spark"/></svg><span>Cet article est <b>momentanément épuisé</b>. Écrivez-nous sur WhatsApp pour être prévenue dès son retour.</span></div>`:soon?`<div class="note glass reveal"><svg><use href="#i-wallet"/></svg><span>Ce modèle arrive bientôt. Réservez-le dès maintenant : <b>une avance par Orange Money confirme votre réservation.</b></span></div>`
               :`<div class="note glass reveal"><svg><use href="#i-truck"/></svg><span>Livraison à Conakry · Paiement Orange Money · Commande confirmée sur WhatsApp.</span></div>`}
       </div>
       <div class="cta glass" id="cta">
         <div class="tot"><span>${soon?'Prix':'Total'}</span><span id="tot">${priceHtml(p)}</span></div>
-        ${soon?`<button class="btn btn-glow" type="button" data-act="reserve" data-id="${esc(p.id)}" data-detail="1">Réserver sur WhatsApp</button>`
+        ${p.epuise?`<button class="btn btn-block" type="button" disabled>Épuisé</button>`:soon?`<button class="btn btn-glow" type="button" data-act="reserve" data-id="${esc(p.id)}" data-detail="1">Réserver sur WhatsApp</button>`
               :`<button class="btn btn-glow" type="button" data-act="add" id="addBtn">Ajouter au panier</button>`}
       </div></div>
     </div>
@@ -317,6 +317,7 @@ function setupSearch(){
 let sel = {color:'',size:'',qty:1};
 function setupProduct(p){
   if(!p) return;
+  trackProduct(p.id);
   sel = {color:(p.couleurs&&p.couleurs[0]&&p.couleurs[0].nom)||'',size:'',qty:1};
   const gal = $('#gal'), dots = $$('#dots i');
   if(gal&&dots.length){
@@ -368,8 +369,21 @@ function sendOrder(form){
   m = withSource(m);
   px('CommandeWhatsApp',{value:t,currency:'GNF',num_items:cartCount(),content_ids:lines.map(l=>l.p.id)},true);
   px('InitiateCheckout',{value:t,currency:'GNF',num_items:cartCount(),content_ids:lines.map(l=>l.p.id)});
-  window.open(waUrl(m),'_blank','noopener');
+  openWhatsAppAfterSave(waUrl(m),{nom,tel,quartier,source:sourceLabel(),items:lines.map(({i})=>({id:i.id,color:i.color,size:i.size,qty:i.qty}))},form);
+}
+/* Enregistre la commande, puis ouvre WhatsApp. Si l'enregistrement échoue, WhatsApp s'ouvre quand même. */
+function openWhatsAppAfterSave(url,payload,form){
+  const btn = form&&form.querySelector('button[type=submit]'); if(btn) btn.disabled = true;
+  // On ouvre l'onglet tout de suite (pendant le geste de la cliente) pour que le navigateur ne le bloque pas.
+  let w = null; try{ w = window.open('about:blank','_blank'); if(w) w.opener = null; }catch(_){ w = null; }
   toast('Ouverture de WhatsApp… 💖');
+  const ctl = ('AbortController' in window) ? new AbortController() : null;
+  const timer = setTimeout(()=>{ try{ctl&&ctl.abort()}catch(_){} },4000);
+  const save = fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:ctl&&ctl.signal}).catch(()=>null);
+  save.then(()=>{ clearTimeout(timer);
+    if(w && !w.closed){ try{ w.location.href = url; }catch(_){ location.href = url; } } else { location.href = url; }
+    if(btn) setTimeout(()=>{ btn.disabled = false; },1500);
+  });
 }
 function reserve(p,o){
   const det = [o&&o.color?`Couleur : ${o.color}`:'',o&&o.size?`${(p.tailles&&p.tailles.length)?'Taille':'Longueur'} : ${o.size}`:''].filter(Boolean).join(' · ');
@@ -384,13 +398,14 @@ document.addEventListener('click',e=>{
   const act = b.dataset.act, r = current;
   const p = r.name==='produit' ? byId(r.arg) : null;
   if(act==='back'){ if(navs>0) history.back(); else location.hash = r.name==='produit'&&p ? (p.arrivage?'#/arrivage':'#/categories/'+p.categorie) : (r.name==='arrivage'?'#/':'#/categories'); return; }
-  if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); const rp = byId(b.dataset.id); if(!rp) return;
+  if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); const rp = byId(b.dataset.id); if(!rp||rp.epuise) return;
     if(b.dataset.detail){ const sizes = (rp.tailles&&rp.tailles.length)?rp.tailles:(rp.longueurs||[]); if(sizes.length&&!sel.size){ needSize(); return; } reserve(rp,sel); } else reserve(rp); return; }
   if(act==='color'&&p){ const c=p.couleurs[+b.dataset.i]; sel.color=c.nom; $$('.sw').forEach(s=>s.classList.toggle('on',s===b)); $('#colLab').textContent=c.nom; if(c.photo!=null) goPhoto(c.photo); return; }
   if(act==='size'){ sel.size=b.dataset.v; $$('.size').forEach(s=>s.classList.toggle('on',s===b)); $('#sizeLab').textContent=b.dataset.v; return; }
   if(act==='q+'&&p){ sel.qty=Math.min(99,sel.qty+1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='q-'&&p){ sel.qty=Math.max(1,sel.qty-1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='add'&&p){
+    if(p.epuise){ toast('Cet article est épuisé'); return; }
     const sizes = (p.tailles&&p.tailles.length)?p.tailles:(p.longueurs||[]);
     if(sizes.length&&!sel.size){ needSize(); return; }
     addToCart(p,sel,sel.qty); flyToCart(b); toast('Ajouté au panier ✨'); return; }
@@ -404,13 +419,24 @@ window.addEventListener('hashchange',()=>{ navs++; render(); });
 // Clic sur un lien déjà actif
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#/"]'); if(a && a.getAttribute('href')===location.hash) render(); });
 
+/* ---------- Statistiques de visites (anonymes, légères) ---------- */
+function beacon(o){ try{ const b = JSON.stringify(o); if(navigator.sendBeacon && navigator.sendBeacon('/api/visit',new Blob([b],{type:'application/json'}))) return; fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},body:b,keepalive:true}).catch(()=>{}); }catch(_){} }
+const seen = k => { try{ if(sessionStorage.getItem(k)) return true; sessionStorage.setItem(k,'1'); }catch(_){} return false; };
+const isAdminDevice = () => { try{ return !!localStorage.getItem('amcs_admin'); }catch(_){ return false; } };
+function trackSite(){ if(isAdminDevice()||seen('v_site')) return; beacon({s:true}); }
+function trackProduct(id){ if(isAdminDevice()||seen('v_'+id)) return; beacon({p:id}); }
+
 /* ---------- Démarrage ---------- */
 function hideLoader(){ const l=$('#loader'); l.classList.add('off'); setTimeout(()=>l.remove(),600); }
 const t0 = performance.now();
-fetch('products.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{ P = d.produits||[]; }).catch(()=>{ P=[]; }).then(()=>{
-  // nettoyer le panier des produits supprimés
-  cart = cart.filter(i=>byId(i.id)); saveCart();
-  updateCount(); setWaLinks(); render();
+const getJson = (u,ms) => { const c = ('AbortController' in window)?new AbortController():null; const t = c&&setTimeout(()=>c.abort(),ms); return fetch(u,{cache:'no-cache',signal:c&&c.signal}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).finally(()=>clearTimeout(t)); };
+// Les produits viennent de l'API ; products.json sert de secours si elle ne répond pas.
+getJson('/api/products',6000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
+  .catch(()=>getJson('products.json',8000)).then(d=>{ P = d.produits||[]; }).catch(()=>{ P=[]; }).then(()=>{
+  // nettoyer le panier : produits supprimés ou épuisés
+  const before = cart.length; cart = cart.filter(i=>{ const p=byId(i.id); return p&&!p.epuise; }); saveCart();
+  if(cart.length<before) setTimeout(()=>toast('Un article n\'est plus disponible : il a été retiré du panier'),900);
+  updateCount(); setWaLinks(); render(); trackSite();
   setTimeout(hideLoader,Math.max(0,700-(performance.now()-t0)));
 });
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }

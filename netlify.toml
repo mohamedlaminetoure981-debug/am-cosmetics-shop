@@ -1,6 +1,28 @@
 [build]
-  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets images products.json manifest.webmanifest sw.js robots.txt sitemap.xml dist/ && rm -f dist/assets/logo.png"
+  command = "rm -rf dist && mkdir dist && cp -r index.html css js assets images gestion products.json manifest.webmanifest sw.js robots.txt sitemap.xml dist/ && rm -f dist/assets/logo.png"
   publish = "dist"
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["products.json"]
+
+[[redirects]]
+  from = "/gestion"
+  to = "/gestion/index.html"
+  status = 200
+
+[[headers]]
+  for = "/gestion/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-cache"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 [[headers]]
   for = "/sw.js"
   [headers.values]
