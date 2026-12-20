@@ -23,7 +23,14 @@ Au build, `tools/sw-version.mjs` remplace `CACHE_VERSION` dans `dist/sw.js` par 
 - sur Netlify : `'amcs-'` + les 7 premiers caractères du commit déployé (variable `COMMIT_REF`), par exemple `amcs-3f9c2ab` ;
 - en local (sans `COMMIT_REF`) : `'amcs-dev-'` + horodatage.
 
-Chaque push sur `main` produit donc une nouvelle version du service worker. Les téléphones qui ont installé
-l'appli voient alors la bannière « ✨ Nouvelle version disponible » ; le bouton « Mettre à jour » installe la
-nouvelle version et recharge l'appli une seule fois, sans effacer le panier, les réglages ni la connexion à `/gestion`
-(logique dans `js/update.js` et `sw.js`).
+Chaque push sur `main` produit donc une nouvelle version du service worker. Elle s'installe automatiquement
+(`skipWaiting` + `clients.claim`), puis l'appli se recharge une seule fois, discrètement (au prochain changement de page
+ou quand l'appli repasse au premier plan si la cliente est en train de taper), sans effacer le panier, les réglages ni
+la connexion à `/gestion` (logique dans `js/update.js` et `sw.js`).
+
+## Prix et produits toujours à jour
+
+- La source de vérité est `/api/products`. L'instantané intégré à la page au build sert seulement au tout premier affichage.
+- L'appli recharge les produits au démarrage, à chaque retour au premier plan, au retour du réseau et toutes les 45 s.
+- CDN : `s-maxage=30` sur `/api/products`, cache vidé à chaque enregistrement dans `/gestion`.
+- Service worker : réseau d'abord pour `/api/products` et `/api/shop` ; la copie gardée ne sert que hors connexion.

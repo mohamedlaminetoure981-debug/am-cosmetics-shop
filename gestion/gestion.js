@@ -44,7 +44,7 @@ const app = $('#app');
 
 /* ---------- utilitaires ---------- */
 let toastT;
-function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), bad ? 4200 : 2400); }
+function toast(msg, bad, ms) { const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || (bad ? 4600 : 2400)); }
 
 async function api(method, url, body, opts = {}) {
   let res;
@@ -57,6 +57,10 @@ async function api(method, url, body, opts = {}) {
   return data;
 }
 const fail = e => { if (!e.auth) toast(e.message || 'Un petit souci est survenu. Réessayez.', true); };
+// Après chaque enregistrement qui touche le site : confirmation claire, ou échec à réessayer.
+const SITE_NOTE = 'Visible sur le site dans moins d’une minute';
+const saved = what => toast(`Enregistré ✅${what ? ' · ' + what : ''}\n${SITE_NOTE}`, false, 3600);
+const failSave = e => { if (!e.auth) toast(`Échec, réessayez ❌\n${e.message || 'Un petit souci est survenu.'}`, true); };
 
 const dayKey = d => new Date(d).toISOString().slice(0, 10);
 const TODAY = () => dayKey(Date.now());
@@ -283,13 +287,13 @@ function fillProducts() {
 async function savePrice(id) {
   const v = $('#pinput').value.replace(/\s/g, '').trim(); const prix = v === '' ? 0 : Number(v);
   if (!Number.isInteger(prix) || prix < 0 || prix > 100000000) { toast('Tapez un prix avec des chiffres seulement, par exemple 150000', true); return; }
-  try { const d = await api('PUT', '/api/products', { id, prix }); upsert(d.produit); S.editPrice = null; fillProducts(); toast('Prix mis à jour ✓'); } catch (e) { fail(e); }
+  try { const d = await api('PUT', '/api/products', { id, prix }); upsert(d.produit); S.editPrice = null; fillProducts(); saved('Prix mis à jour'); } catch (e) { failSave(e); }
 }
 async function toggleStock(id) {
   const p = prodById(id); if (!p) return; const epuise = !p.epuise;
   p.epuise = epuise; fillProducts(); // affichage immédiat
-  try { const d = await api('PUT', '/api/products', { id, epuise }); upsert(d.produit); fillProducts(); toast(epuise ? 'Article marqué épuisé ✓' : 'Article de nouveau disponible ✓'); }
-  catch (e) { p.epuise = !epuise; fillProducts(); fail(e); }
+  try { const d = await api('PUT', '/api/products', { id, epuise }); upsert(d.produit); fillProducts(); saved(epuise ? 'Article épuisé' : 'Article disponible'); }
+  catch (e) { p.epuise = !epuise; fillProducts(); failSave(e); }
 }
 function upsert(p) { const i = S.products.findIndex(x => x.id === p.id); if (i >= 0) S.products[i] = p; else S.products.unshift(p); }
 
@@ -303,7 +307,7 @@ function confirmBox({ title, text, yes, no = 'Non, garder', danger = true }) {
 async function delProduct(id) {
   const p = prodById(id); if (!p) return;
   if (!await confirmBox({ title: 'Supprimer cet article ?', text: `« ${p.nom} » sera retiré du site pour toujours. Cette action est définitive.`, yes: 'Oui, supprimer' })) return;
-  try { await api('DELETE', '/api/products?id=' + encodeURIComponent(id)); S.products = S.products.filter(x => x.id !== id); fillProducts(); toast('Article supprimé ✓'); } catch (e) { fail(e); }
+  try { await api('DELETE', '/api/products?id=' + encodeURIComponent(id)); S.products = S.products.filter(x => x.id !== id); fillProducts(); saved('Article supprimé'); } catch (e) { failSave(e); }
 }
 async function delOrder(id) {
   const o = S.orders.find(x => x.id === id); if (!o) return;
@@ -413,8 +417,8 @@ async function saveProduct() {
   F._saving = true; const btn = $('#saveBtn'); btn.disabled = true;
   try {
     const d = F._id ? await api('PUT', '/api/products', { id: F._id, ...payload }) : await api('POST', '/api/products', payload);
-    upsert(d.produit); const wasNew = !F._id; F = null; closeSheet(); if (S.tab === 'products') { S.pq = ''; renderProducts(); } toast(wasNew ? 'Article ajouté ✓' : 'Article modifié ✓');
-  } catch (e) { F._saving = false; btn.disabled = false; fail(e); }
+    upsert(d.produit); const wasNew = !F._id; F = null; closeSheet(); if (S.tab === 'products') { S.pq = ''; renderProducts(); } saved(wasNew ? 'Article ajouté' : 'Article modifié');
+  } catch (e) { F._saving = false; btn.disabled = false; failSave(e); }
 }
 
 /* ---------- MA BOUTIQUE ---------- */
@@ -447,8 +451,8 @@ function useMyPosition(btn) {
 async function saveShop() {
   const body = { whatsapp: $('#s-wa').value.trim(), adresse: $('#s-adr').value.trim(), maps: $('#s-maps').value.trim(), lat: $('#s-lat').value.trim(), lng: $('#s-lng').value.trim(), horaires: $('#s-hor').value };
   const btn = $('#shopSave'); btn.disabled = true;
-  try { const d = await api('PUT', '/api/shop', body); S.shop = d.shop; closeSheet(); if (S.tab === 'home') rerender(); toast('Informations de la boutique enregistrées ✓'); }
-  catch (e) { btn.disabled = false; fail(e); }
+  try { const d = await api('PUT', '/api/shop', body); S.shop = d.shop; closeSheet(); if (S.tab === 'home') rerender(); saved('Infos de la boutique'); }
+  catch (e) { btn.disabled = false; failSave(e); }
 }
 
 /* ---------- CLIENTES ---------- */

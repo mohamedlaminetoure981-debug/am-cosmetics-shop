@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#EE6FA0">
+<meta name="robots" content="noindex">
+<title>Pas de connexion – AM Cosmetics&amp;Shop</title>
+<style>
+@font-face{font-family:'Montserrat';font-weight:400 700;font-display:swap;src:url(/fonts/montserrat-latin.woff2) format('woff2')}
+@font-face{font-family:'Playfair Display';font-weight:600 700;font-display:swap;src:url(/fonts/playfair-latin.woff2) format('woff2')}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none;touch-action:manipulation}
+body{min-height:100dvh;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+  font-family:Montserrat,system-ui,-apple-system,sans-serif;color:#1B0F17;background:linear-gradient(180deg,#FFF6F8,#FFE1EC);-webkit-user-select:none;user-select:none;text-align:center}
+.card{width:min(420px,100%);padding:34px 24px 28px;border-radius:28px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 14px 34px -12px rgba(194,24,75,.45)}
+.ring{width:104px;height:104px;margin:0 auto 18px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#F5D78E 0%,#C9962B 50%,#8A6418 100%);box-shadow:0 0 22px rgba(201,150,43,.45)}
+.ring img{width:100%;height:100%;border-radius:50%;background:#fff;display:block}
+h1{font-family:'Playfair Display',Georgia,serif;font-size:28px;margin:0 0 8px}
+p{margin:0 0 22px;color:#6b4a5a;line-height:1.5}
+button{min-height:54px;padding:0 34px;border:0;border-radius:999px;font:700 16px Montserrat,system-ui,sans-serif;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#EE6FA0,#C2185B);box-shadow:0 0 0 1px rgba(245,215,142,.8),0 8px 22px -6px rgba(238,111,160,.85);transition:transform .15s,filter .15s}
+button:active{transform:scale(.97);filter:brightness(.94)}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="ring"><img src="/assets/logo-160.webp" alt="AM Cosmetics&amp;Shop" width="98" height="98"></div>
+  <h1>Pas de connexion</h1>
+  <p>Vérifiez votre connexion internet (données mobiles ou Wi-Fi), puis réessayez.</p>
+  <button type="button" id="retry">Réessayer</button>
+</main>
+<script>
+document.getElementById('retry').addEventListener('click', function () { this.textContent = 'Connexion…'; location.reload(); });
+window.addEventListener('online', function () { location.reload(); });
+</script>
+</body>
+</html>

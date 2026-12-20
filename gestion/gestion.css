@@ -6,8 +6,10 @@
   --tab:70px;--serif:'Playfair Display',Georgia,serif;--sans:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font-family:var(--sans);font-size:17px;line-height:1.45;color:var(--ink);background:var(--cream);min-height:100vh}
+body{margin:0;font-family:var(--sans);font-size:17px;line-height:1.45;color:var(--ink);background:var(--cream);min-height:100vh;min-height:100dvh}
 body.lock{overflow:hidden}
+html:has(body.lock){overflow:hidden}
+.sheet,.sheet *,.dialog{overscroll-behavior:contain}
 .bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 50vmax at 0% 0%,rgba(238,111,160,.35),transparent),radial-gradient(60vmax 50vmax at 100% 30%,rgba(255,196,160,.5),transparent),linear-gradient(180deg,#FFF6F8,#FFE9F0)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:inherit}
@@ -22,7 +24,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @keyframes pulse{50%{transform:scale(1.07);opacity:.8}}
 
 /* Connexion */
-.login{max-width:420px;margin:0 auto;padding:max(36px,env(safe-area-inset-top)) 22px 40px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center}
+.login{max-width:420px;margin:0 auto;padding:max(36px,env(safe-area-inset-top)) 22px 40px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center}
 .logo-ring{width:132px;height:132px;margin:0 auto;padding:4px;border-radius:50%;background:var(--gold-grad);box-shadow:0 0 0 6px rgba(255,255,255,.6),0 0 36px rgba(201,150,43,.5)}
 .logo-ring img{width:100%;height:100%;border-radius:50%;background:#fff;display:block}
 .login h1{font-size:30px}
@@ -47,7 +49,7 @@ textarea.input{min-height:96px;resize:vertical}
 .btn.red{background:var(--red);box-shadow:none}
 
 /* Structure */
-#app{max-width:760px;margin:0 auto;min-height:100vh}
+#app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .top img{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:#fff}
 .top h1{font-size:22px;flex:1}
@@ -177,6 +179,7 @@ main{padding:14px 16px calc(var(--tab) + 40px + env(safe-area-inset-bottom))}
 .dlg .btn+.btn{margin-top:10px}
 .toast{width:max-content;position:fixed;left:50%;bottom:calc(var(--tab) + 22px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:90;max-width:min(92vw,520px);padding:15px 24px;border-radius:999px;background:#1f9d55;color:#fff;font-weight:700;font-size:17px;text-align:center;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);transition:all .25s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{white-space:pre-line;line-height:1.35}
 .toast.bad{background:#b3261e}
 body.sheeted .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 
@@ -238,3 +241,7 @@ details.more[open]{padding-bottom:14px}
 .item .main .otype{margin-top:6px}
 .otype-card.t-appeler{border-left:6px solid #f39a3c}.otype-card.t-confirmer{border-left:6px solid #e6c229}.otype-card.t-complete{border-left:6px solid #3cc47a}
 .tchips .chip.t-appeler.on{background:linear-gradient(135deg,#f7a54f,#d9730d)}.tchips .chip.t-confirmer.on{background:linear-gradient(135deg,#f1cf3b,#c9a100);color:#3b2d00}.tchips .chip.t-complete.on{background:linear-gradient(135deg,#3cc47a,#128c4a)}
+/* Retour au toucher, comme une appli */
+.chip,.stat,.pedit .go,.pedit .no{transition:transform .15s ease,filter .15s ease}
+.btn:active,.tab:active,.chip:active,.stat:active,.switch:active,.pedit .go:active,.pedit .no:active,.pcard .price:active{transform:scale(.97);filter:brightness(.94)}
+.tabs{transform:translateX(-50%) translateZ(0)}

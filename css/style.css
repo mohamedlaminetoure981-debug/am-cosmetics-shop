@@ -367,3 +367,46 @@ select,input,textarea{font:inherit;color:inherit}
 /* Type de commande dans le panier */
 .otype{display:inline-block;width:fit-content;align-self:flex-start;margin-top:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.5}
 .otype.t-appeler{background:#ffe6cc;color:#a14d00}.otype.t-confirmer{background:#fff3bf;color:#7a5c00}.otype.t-complete{background:#d9f7e4;color:#11733d}
+
+/* ---------- Comportement « vraie appli » ---------- */
+body{min-height:100vh;min-height:100dvh}
+main{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.topbar{padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right));view-transition-name:topbar}
+/* Barre du bas : toujours fixée en bas de l'écran, au-dessus de la zone du geste d'accueil */
+.tabbar{position:fixed;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;view-transition-name:tabbar}
+.cta{left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));transform:translateZ(0);view-transition-name:cta}
+.select{font-size:16px}
+@media (max-width:899px){main.has-cta{padding-bottom:calc(var(--tab-h) + 124px + env(safe-area-inset-bottom))}}                    /* 16 px minimum : pas de zoom automatique sur iPhone */
+.gal-track,.rail,.ib-sheet,.vw-track{overscroll-behavior:contain}
+/* Retour au toucher */
+.btn,.icon-btn,.tab,.card-link,.bubble,.pill-btn,.sw,.size,.qty button,.call,.chip{transition:transform .15s ease,filter .15s ease}
+.btn:active,.icon-btn:active,.tab:active,.card-link:active,.call:active,.size:active,.sw:active,.qty button:active{transform:scale(.97);filter:brightness(.94)}
+.gal-track .ph{cursor:zoom-in}
+/* Transitions de page (View Transitions) : courtes, barres fixes immobiles */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s;animation-timing-function:ease-out}
+::view-transition-old(root){animation-name:vt-out}
+::view-transition-new(root){animation-name:vt-in}
+.vt-back::view-transition-new(root){animation-name:vt-in-back}
+::view-transition-group(tabbar),::view-transition-group(topbar){animation:none}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes vt-in-back{from{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* Pas de connexion */
+.empty.offline h2{font-size:24px}
+/* Visionneuse photo plein écran */
+.viewer{position:fixed;inset:0;z-index:120;background:#0c060a;opacity:0;transition:opacity .2s ease;overscroll-behavior:contain}
+.viewer.on{opacity:1}
+.vw-track{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x}
+.vw-track::-webkit-scrollbar{display:none}
+.viewer.zoomed .vw-track{overflow:hidden;touch-action:none}
+.vw-slide{flex:0 0 100%;height:100%;display:grid;place-items:center;scroll-snap-align:center;overflow:hidden;padding:calc(56px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(40px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+.vw-slide img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none}
+.vw-x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(245,215,142,.55);color:#fff;z-index:2}
+.vw-x svg{width:24px;height:24px;stroke:#fff;stroke-width:2}
+.vw-count{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;font-weight:600;z-index:2}
+.vw-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);width:50px;height:50px;border-radius:50%;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(245,215,142,.55);z-index:2}
+.vw-nav svg{stroke:#fff;stroke-width:2}
+.vw-nav.prev{left:16px}.vw-nav.next{right:16px}
+@media (hover:hover) and (pointer:fine){.vw-nav{display:grid}}
+.vw-x:active,.vw-nav:active{filter:brightness(.85)}

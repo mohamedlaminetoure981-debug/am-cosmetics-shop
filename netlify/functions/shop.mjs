@@ -17,7 +17,7 @@ export default handle(async (req) => {
     requireAdmin(req);
     const s = V.shop(await readJson(req, 5000));
     await db().setJSON(KEY, { ...s, updated: new Date().toISOString() });
-    try { const { purgeCache } = await import('@netlify/functions'); await purgeCache({ tags: ['shop'] }); } catch { /* le cache expire en 30 s */ }
+    try { const { purgeCache } = await import('@netlify/functions'); await purgeCache({ tags: ['shop'] }); } catch (e) { console.warn('purge shop:', e && e.message); /* le cache expire en 30 s */ }
     return json({ ok: true, shop: s });
   }
   throw new HttpError(405, 'Action non permise.');

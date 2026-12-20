@@ -187,7 +187,7 @@ const pages = {
     const soon = p.arrivage;
     return `<div class="pdp">
       <div class="gal reveal">
-        <div class="gal-track" id="gal">${p.photos.map((ph,i)=>`<div class="ph skel">${imgTag(ph,p.nom+' – photo '+(i+1),i===0,ph,'(min-width:900px) 560px,100vw')}</div>`).join('')}</div>
+        <div class="gal-track" id="gal">${p.photos.map((ph,i)=>`<div class="ph skel" data-act="zoom" data-i="${i}">${imgTag(ph,p.nom+' – photo '+(i+1),i===0,ph,'(min-width:900px) 560px,100vw')}</div>`).join('')}</div>
         ${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}
         ${p.photos.length>1?`<div class="dots" id="dots">${p.photos.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}
       </div>
@@ -195,7 +195,7 @@ const pages = {
       <div class="info">
         <h1 class="reveal">${esc(p.nom)}</h1>
         <div class="pline reveal" style="--i:1">${priceHtml(p)}</div>
-        ${p.ref?`<p class="ref reveal" style="--i:1">Réf. ${esc(p.ref)}</p>`:''}
+        ${p.ref?`<p class="ref selectable reveal" style="--i:1">Réf. ${esc(p.ref)}</p>`:''}
         ${p.description?`<p class="desc reveal" style="--i:2">${esc(p.description)}</p>`:''}
         ${colors.length?`<div class="opt reveal" style="--i:3"><span class="lab">Couleur : <b id="colLab">au choix</b> <small>(facultatif)</small></span>
           <div class="swatches" id="sws">${colors.map((c,i)=>`<button type="button" class="sw" data-act="color" data-i="${i}" aria-label="${esc(c.nom)}" title="${esc(c.nom)}"><i style="background:${esc(c.hex)}"></i></button>`).join('')}</div></div>`:''}
@@ -257,7 +257,7 @@ const pages = {
       </section>
       <section class="glass ct-card reveal" style="--i:1">
         <h2><svg><use href="#i-pin"/></svg> Notre boutique</h2>
-        <p class="ct-addr">${esc(shopAddr())}</p>
+        <p class="ct-addr selectable">${esc(shopAddr())}</p>
         <div class="mapbox"><iframe title="Carte : ${esc(shopAddr())}" src="${esc(mapEmbed())}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
         <a class="btn btn-block" href="${esc(mapDir())}" target="_blank" rel="noopener"><svg style="stroke:#fff"><use href="#i-nav"/></svg> Itinéraire</a>
       </section>
@@ -289,32 +289,48 @@ function parse(){
   const n = name||'home';
   return {name: pages[n]?n:'home', arg: arg?decodeURIComponent(arg):''};
 }
-function render(soft){
+const jump = y => { const h=document.documentElement, sb=h.style.scrollBehavior; h.style.scrollBehavior='auto'; try{ window.scrollTo({top:y||0,left:0,behavior:'instant'}); }catch(_){ window.scrollTo(0,y||0); } h.style.scrollBehavior=sb; };
+function render(soft,y,anim){
   const r = parse(); current = r;
   view.innerHTML = pages[r.name](r.arg);
-  if(!soft){ view.classList.remove('page-in'); void view.offsetWidth; view.classList.add('page-in'); window.scrollTo(0,0); }
-  afterRender(r);
-  if(soft) $$('.reveal',view).forEach(e=>e.classList.add('in'));
+  if(!soft){ if(anim!==false){ view.classList.remove('page-in'); void view.offsetWidth; view.classList.add('page-in'); } jump(y); }
+  afterRender(r,soft);
+  if(soft||y) $$('.reveal',view).forEach(e=>e.classList.add('in'));
+}
+// Transition de page courte (View Transitions si le téléphone la connaît, sinon simple fondu ; rien si « réduire les animations »)
+function go(y,back){
+  if(RM || !document.startViewTransition){ render(false,y); return; }
+  document.documentElement.classList.toggle('vt-back',!!back);
+  try{ document.startViewTransition(()=>render(false,y,false)); }catch(_){ render(false,y); }
 }
 // Mise à jour discrète quand les données changent (sans animation, sans remonter la page, sans gêner la saisie)
+let pendingSoft = false;
 function softRender(){
-  if(document.activeElement && document.activeElement.closest && document.activeElement.closest('form,input,textarea')) return;
-  const y = scrollY; render(true); window.scrollTo(0,y);
+  if(document.activeElement && document.activeElement.closest && document.activeElement.closest('form,input,textarea')){ pendingSoft = true; return; }
+  pendingSoft = false;
+  const y = scrollY, g = $('#gal'), gx = g ? g.scrollLeft : 0;
+  const vals = {}; $$('input[name],textarea[name],input[id]',view).forEach(i=>{ vals[i.name||i.id] = i.value; });   // ce que la cliente a déjà tapé
+  render(true);
+  $$('input[name],textarea[name],input[id]',view).forEach(i=>{ const k=i.name||i.id; if(k in vals) i.value = vals[k]; });
+  jump(y);
+  const g2 = $('#gal'); if(g2&&gx) g2.scrollLeft = gx;
 }
-function afterRender(r){
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(pendingSoft) softRender(); },50));
+function afterRender(r,soft){
   hydrateImgs(view);
   // onglets
   const tabIdx = {home:0,categories:1,produit:1,recherche:2,panier:3,contact:4}[r.name];
   $$('.tab[data-tab]').forEach(t=>t.classList.toggle('on',+t.dataset.tab===tabIdx));
   const pill = $('.pill'); if(tabIdx==null){ pill.style.opacity=0; } else { pill.style.opacity=1; pill.style.transform=`translateX(${tabIdx*100}%)`; }
   $$('.desk-nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===(r.name==='produit'?'categories':r.name)||(r.name==='home'&&a.dataset.nav==='home')));
-  $('.back').hidden = !(r.name==='produit'||(r.name==='categories'&&r.arg)||r.name==='arrivage'||r.name==='contact');
+  view.classList.toggle('has-cta', r.name==='produit' && !!$('.cta',view));   // espace en bas pour la barre Commander
+  $('.back').hidden = !(r.name==='produit'||(r.name==='categories'&&r.arg)||r.name==='arrivage'||r.name==='contact'||r.name==='panier');
   document.title = r.name==='produit'&&byId(r.arg) ? `${byId(r.arg).nom} – AM Cosmetics&Shop` : 'AM Cosmetics&Shop – Perruques, robes, beauté à Conakry';
   setupReveal(); setupTilt();
   if(r.name==='home') sparkles();
   if(r.name==='recherche') setupSearch();
   if(r.name==='categories'){ const s=$('#sort'); s&&s.addEventListener('change',()=>{ sessionStorage.setItem('amcs_sort',s.value); const keep=scrollY; render(); window.scrollTo(0,keep); }); }
-  if(r.name==='produit') setupProduct(byId(r.arg));
+  if(r.name==='produit') setupProduct(byId(r.arg),soft);
   if(r.name==='panier') setupCart();
   setWaLinks();
 }
@@ -364,16 +380,24 @@ function setupSearch(){
 }
 
 /* Fiche produit */
-let sel = {color:'',size:'',qty:1};
-function setupProduct(p){
+let sel = {id:'',color:'',size:'',qty:1};
+function setupProduct(p,soft){
   if(!p) return;
-  trackProduct(p.id);
-  sel = {color:'',size:'',qty:1};   // taille et couleur facultatives
+  const keep = soft && sel.id===p.id;   // actualisation des prix : on garde le choix de la cliente
+  if(!keep){ trackProduct(p.id); sel = {id:p.id,color:'',size:'',qty:1}; }   // taille et couleur facultatives
+  else restoreSel(p);
   const gal = $('#gal'), dots = $$('#dots i');
   if(gal&&dots.length){
     gal.addEventListener('scroll',()=>{ const i=Math.round(gal.scrollLeft/gal.clientWidth); dots.forEach((d,n)=>d.classList.toggle('on',n===i)); },{passive:true});
   }
   updateTot(p);
+}
+function restoreSel(p){
+  const ci = (p.couleurs||[]).findIndex(c=>c.nom===sel.color);
+  if(ci<0) sel.color=''; else { $$('.sw').forEach((s,n)=>s.classList.toggle('on',n===ci)); const l=$('#colLab'); if(l) l.textContent=sel.color; }
+  const sb = $$('.size').find(s=>s.dataset.v===sel.size);
+  if(!sb) sel.size=''; else { sb.classList.add('on'); const l=$('#sizeLab'); if(l) l.textContent=sel.size; }
+  const qv=$('#qv'); if(qv) qv.textContent=sel.qty;
 }
 function updateTot(p){
   const el=$('#tot'); if(!el||p.arrivage) return;
@@ -428,8 +452,13 @@ function sendOrder(form){
 function openWhatsAppAfterSave(url,payload,el){
   const btn = el&&(el.tagName==='FORM' ? el.querySelector('button[type=submit]') : el); if(btn) btn.disabled = true;
   // On ouvre l'onglet tout de suite (pendant le geste de la cliente) pour que le navigateur ne le bloque pas.
-  let w = null; try{ w = window.open('about:blank','_blank'); if(w) w.opener = null; }catch(_){ w = null; }
   toast('Ouverture de WhatsApp… 💖');
+  // Appli installée : WhatsApp s'ouvre tout de suite (la commande s'enregistre en arrière-plan).
+  if(window.AMFeel && AMFeel.standalone && AMFeel.nativeUrl(url)){
+    fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>null);
+    AMFeel.open(url); if(btn) setTimeout(()=>{ btn.disabled = false; },1500); return;
+  }
+  let w = null; try{ w = window.open('about:blank','_blank'); if(w) w.opener = null; }catch(_){ w = null; }
   const ctl = ('AbortController' in window) ? new AbortController() : null;
   const timer = setTimeout(()=>{ try{ctl&&ctl.abort()}catch(_){} },4000);
   const save = fetch('/api/orders',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),keepalive:true,signal:ctl&&ctl.signal}).catch(()=>null);
@@ -480,7 +509,7 @@ function reserve(p,o){
   const det = [o&&o.color?`Couleur : ${o.color}`:'',o&&o.size?`${(p.tailles&&p.tailles.length)?'Taille':'Longueur'} : ${o.size}`:''].filter(Boolean).join(' · ');
   const m = withSource(`Bonjour ${CFG.SHOP_NAME} 💖\nJe souhaite *réserver* ce modèle du prochain arrivage :\n\n✨ *${p.nom}*${det?`\n${det}`:''}\n\nJ'ai bien compris qu'*une avance par Orange Money confirme la réservation*. Pouvez-vous me donner le montant de l'avance et la date d'arrivée ? Merci !`);
   px('CommandeWhatsApp',{content_ids:[p.id],content_name:p.nom,type:'reservation'},true);
-  window.open(waUrl(m),'_blank','noopener');
+  if(window.AMFeel) AMFeel.open(waUrl(m)); else window.open(waUrl(m),'_blank','noopener');
 }
 
 /* ---------- Événements ---------- */
@@ -489,16 +518,18 @@ document.addEventListener('click',e=>{
   const act = b.dataset.act, r = current;
   const p = r.name==='produit' ? byId(r.arg) : null;
   if(act==='install'){ e.preventDefault(); window.AMInstall&&AMInstall.open(); return; }
-  if(act==='back'){ if(navs>0) history.back(); else location.hash = r.name==='produit'&&p ? (p.arrivage?'#/arrivage':'#/categories/'+p.categorie) : (r.name==='arrivage'?'#/':'#/categories'); return; }
-  if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); const rp = byId(b.dataset.id); if(!rp||rp.epuise) return;
+  if(act==='back'){ if(navs>0) history.back(); else location.hash = r.name==='produit'&&p ? (p.arrivage?'#/arrivage':'#/categories/'+p.categorie) : (r.name==='arrivage'||r.name==='panier'?'#/':'#/categories'); return; }
+  if(act==='reserve'){ e.preventDefault(); e.stopPropagation(); window.AMFeel&&AMFeel.buzz(10); const rp = byId(b.dataset.id); if(!rp||rp.epuise) return;
     if(b.dataset.detail) reserve(rp,sel); else reserve(rp); return; }
   if(act==='color'&&p){ const c=p.couleurs[+b.dataset.i]; const off = sel.color===c.nom; sel.color = off?'':c.nom; $$('.sw').forEach(s=>s.classList.toggle('on',!off&&s===b)); $('#colLab').textContent=off?'au choix':c.nom; if(!off&&c.photo!=null) goPhoto(c.photo); return; }
   if(act==='size'){ const off = sel.size===b.dataset.v; sel.size = off?'':b.dataset.v; $$('.size').forEach(s=>s.classList.toggle('on',!off&&s===b)); $('#sizeLab').textContent=off?'au choix':b.dataset.v; return; }
-  if(act==='order'){ e.preventDefault(); const op = byId(b.dataset.id); if(!op) return; if(op.epuise){ toast('Cet article est épuisé'); return; }
+  if(act==='zoom'&&p){ openViewer(p,+b.dataset.i||0); return; }
+  if(act==='order'){ e.preventDefault(); window.AMFeel&&AMFeel.buzz(10); const op = byId(b.dataset.id); if(!op) return; if(op.epuise){ toast('Cet article est épuisé'); return; }
     orderNow(op, b.dataset.detail&&p&&p.id===op.id ? sel : {}, b); return; }
   if(act==='q+'&&p){ sel.qty=Math.min(99,sel.qty+1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='q-'&&p){ sel.qty=Math.max(1,sel.qty-1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='add'&&p){
+    window.AMFeel&&AMFeel.buzz(10);
     if(p.epuise){ toast('Cet article est épuisé'); return; }
     addToCart(p,sel,sel.qty); flyToCart(b); toast('Ajouté au panier ✨'); return; }
   if(act==='cq+'||act==='cq-'){ const it=cart.find(i=>i.key===b.dataset.key); if(!it) return; it.qty=Math.max(1,Math.min(99,it.qty+(act==='cq+'?1:-1))); saveCart(); updateCount(); const y=scrollY; render(); window.scrollTo(0,y); return; }
@@ -506,7 +537,19 @@ document.addEventListener('click',e=>{
   if(act==='clear'){ cart=[]; saveCart(); updateCount(); render(); return; }
 });
 
-window.addEventListener('hashchange',()=>{ navs++; render(); });
+/* Historique : au retour, on retrouve la page à l'endroit où on l'avait laissée */
+const hstack = [location.hash||'#/'], scrollMem = {};
+window.addEventListener('hashchange',e=>{
+  navs++;
+  const h = location.hash||'#/', old = (e.oldURL&&e.oldURL.split('#')[1]!=null) ? '#'+e.oldURL.split('#')[1] : '#/';
+  scrollMem[old] = scrollY;
+  closeViewer(true);
+  let back = false;
+  if(hstack.length>1 && hstack[hstack.length-2]===h){ hstack.pop(); back = true; } else hstack.push(h);
+  if(hstack.length>60) hstack.splice(0,hstack.length-60);
+  go(back ? (scrollMem[h]||0) : 0, back);
+});
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // Clic sur un lien déjà actif
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#/"]'); if(a && a.getAttribute('href')===location.hash) render(); });
 
@@ -522,17 +565,22 @@ function trackProduct(id){ if(isAdminDevice()||seen('v_'+id)) return; beacon({p:
    sinon l'instantané intégré à la page au déploiement), puis on actualise en arrière-plan depuis /api/products. */
 function hideLoader(){ const l=$('#loader'); if(!l) return; l.classList.add('off'); setTimeout(()=>l.remove(),400); }
 if(window.AMInstall) AMInstall.init({banner:true,name:'AM Cosmetics',icon:'/icons/icon-192.png'});
-const getJson = (u,ms) => { const c = ('AbortController' in window)?new AbortController():null; const t = c&&setTimeout(()=>c.abort(),ms); return fetch(u,{cache:'no-cache',signal:c&&c.signal}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).finally(()=>clearTimeout(t)); };
+const getJson = (u,ms) => { const c = ('AbortController' in window)?new AbortController():null; const t = c&&setTimeout(()=>c.abort(),ms); return fetch(u,{cache:'no-store',signal:c&&c.signal}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).finally(()=>clearTimeout(t)); };
 const LS_P = 'amcs_products_v2', LS_S = 'amcs_shop_v1';
+/* Source de vérité : /api/products. Pour le tout premier affichage, on prend la copie la plus récente entre
+   celle du téléphone et l'instantané intégré à la page au déploiement ; elle est remplacée dès que l'API répond. */
 const SNAP = window.__SNAP && Array.isArray(window.__SNAP.produits) && window.__SNAP.produits.length ? window.__SNAP.produits : null;
+const SNAP_T = (window.__SNAP && window.__SNAP.t) || 0;
 const cachedP = store.get(LS_P,null);
-P = cachedP && Array.isArray(cachedP.produits) && cachedP.produits.length ? cachedP.produits : (SNAP||[]);
+const lsOk = !!(cachedP && Array.isArray(cachedP.produits) && cachedP.produits.length);
+P = lsOk && (!SNAP || (cachedP.t||0) >= SNAP_T) ? cachedP.produits : (SNAP || (lsOk ? cachedP.produits : []));
 if(window.__SHOP) Object.assign(SHOP,window.__SHOP);
 { const cs = store.get(LS_S,null); if(cs) Object.assign(SHOP,cs); }
 let loadingData = !P.length;
 function cleanCart(){ const before = cart.length; cart = cart.filter(i=>{ const p=byId(i.id); return p&&!p.epuise; }); saveCart();
   if(cart.length<before && P.length) setTimeout(()=>toast('Un article n\'est plus disponible : il a été retiré du panier'),900); updateCount(); }
 const skeletons = () => `<div class="grid">${Array.from({length:6},()=>'<div class="card"><div class="card-in"><div class="ph skel"></div><div class="meta"><i class="sk-l"></i><i class="sk-l s"></i></div></div></div>').join('')}</div>`;
+const offlineHtml = () => `<div class="empty offline reveal in"><svg><use href="#i-spark"/></svg><h2 style="margin-bottom:6px">Pas de connexion</h2><p>Vérifiez votre connexion internet, puis réessayez.</p><button class="btn btn-glow" type="button" data-act="retry" style="margin-top:12px">Réessayer</button></div>`;
 const sig = o => JSON.stringify(o);
 
 if(P.length){ cleanCart(); }
@@ -540,19 +588,116 @@ setWaLinks(); updateCount();
 if(loadingData){ view.innerHTML = skeletons(); } else { render(); trackSite(); }
 requestAnimationFrame(hideLoader);
 
-// actualisation en arrière-plan
-getJson('/api/products',8000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
-  .catch(()=>P.length?null:getJson('/products.json',8000))
-  .then(d=>{
-    if(!d||!Array.isArray(d.produits)) return;
-    const fresh = d.produits, changed = sig(fresh)!==sig(P);
-    if(changed){ P = fresh; store.set(LS_P,{t:Date.now(),produits:fresh}); cleanCart(); }
-    if(loadingData){ loadingData=false; render(); trackSite(); } else if(changed){ softRender(); }
-  }).catch(()=>{ if(loadingData){ loadingData=false; P=[]; render(); } });
-getJson('/api/shop',5000).then(d=>{ if(!d||!d.shop) return;
-    const keys = ['adresse','maps','lat','lng','horaires','whatsapp'], pick = o => keys.map(k=>o[k]);
-    const changed = sig(pick(d.shop))!==sig(pick(SHOP));
-    Object.assign(SHOP,d.shop); store.set(LS_S,d.shop); setWaLinks();
-    if(changed && !loadingData && current.name!=='panier' && current.name!=='recherche') softRender(); }).catch(()=>{});
+/* Actualisation : au démarrage, à chaque retour dans l'appli, au retour du réseau, et toutes les 45 s si la page reste ouverte.
+   Le paramètre v change toutes les 20 s : le CDN ne peut jamais servir une liste de plus de 20 s (et il est vidé à chaque enregistrement). */
+const bucket = () => Math.floor(Date.now()/20000);
+let lastRefresh = 0, refreshing = null;
+function applyProducts(d){
+  if(!d||!Array.isArray(d.produits)) return;
+  const fresh = d.produits, changed = sig(fresh)!==sig(P);
+  if(changed){ P = fresh; cleanCart(); }
+  store.set(LS_P,{t:Date.now(),produits:fresh});
+  if(loadingData){ loadingData=false; render(); trackSite(); } else if(changed){ softRender(); }
+}
+function applyShop(d){
+  if(!d||!d.shop) return;
+  const keys = ['adresse','maps','lat','lng','horaires','whatsapp'], pick = o => keys.map(k=>o[k]);
+  const changed = sig(pick(d.shop))!==sig(pick(SHOP));
+  Object.assign(SHOP,d.shop); store.set(LS_S,d.shop); setWaLinks();
+  if(changed && !loadingData && current.name!=='recherche') softRender();
+}
+function refreshData(force){
+  if(refreshing) return refreshing;
+  if(!force && Date.now()-lastRefresh < 4000) return Promise.resolve();
+  lastRefresh = Date.now();
+  const v = bucket();
+  const pp = getJson('/api/products?v='+v,8000).then(d=>{ if(!d||!Array.isArray(d.produits)||!d.produits.length) throw 0; return d; })
+    .catch(()=>P.length?null:getJson('/products.json',8000))
+    .then(applyProducts)
+    .catch(()=>{ if(loadingData){ loadingData=false; view.innerHTML = offlineHtml(); } });
+  const ps = getJson('/api/shop?v='+v,5000).then(applyShop).catch(()=>{});
+  refreshing = Promise.all([pp,ps]).finally(()=>{ refreshing = null; });
+  return refreshing;
+}
+window.AMRefresh = refreshData;
+refreshData(true);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refreshData(true); });
+window.addEventListener('pageshow',e=>{ if(e.persisted) refreshData(true); });
+window.addEventListener('online',()=>refreshData(true));
+window.addEventListener('focus',()=>refreshData());
+setInterval(()=>{ if(document.visibilityState==='visible') refreshData(); },45000);
+document.addEventListener('click',e=>{ if(e.target.closest('[data-act="retry"]')){ const b=e.target.closest('button'); b.disabled=true; b.textContent='Connexion…';
+  loadingData = !P.length; refreshData(true).then(()=>{ if(!loadingData && view.querySelector('.offline')) render(); b.disabled=false; b.textContent='Réessayer'; }); } });
+
+/* ---------- Visionneuse photo plein écran (pincer et double toucher pour zoomer la photo, glisser pour changer) ---------- */
+let viewer = null;
+function openViewer(p,start){
+  if(!p||!p.photos||!p.photos.length) return;
+  closeViewer(true);
+  const v = document.createElement('div');
+  v.className = 'viewer'; v.setAttribute('role','dialog'); v.setAttribute('aria-modal','true'); v.setAttribute('aria-label','Photos : '+p.nom);
+  v.innerHTML = `<div class="vw-track">${p.photos.map((ph,i)=>`<div class="vw-slide"><img src="${esc(ph)}" alt="${esc(p.nom)} – photo ${i+1}" draggable="false"></div>`).join('')}</div>
+    <button type="button" class="vw-x" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    ${p.photos.length>1?`<div class="vw-count"><span>${start+1}</span> / ${p.photos.length}</div><button type="button" class="vw-nav prev" aria-label="Photo précédente"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button type="button" class="vw-nav next" aria-label="Photo suivante"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>`:''}`;
+  document.body.appendChild(v);
+  viewer = v; window.AMFeel && AMFeel.lock();
+  const track = $('.vw-track',v), slides = $$('.vw-slide',v), count = $('.vw-count span',v);
+  const idx = () => Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+  requestAnimationFrame(()=>{ track.scrollLeft = track.clientWidth*start; v.classList.add('on'); });
+  track.addEventListener('scroll',()=>{ if(count) count.textContent = idx()+1; },{passive:true});
+  const goTo = i => { i = Math.max(0,Math.min(slides.length-1,i)); reset(); track.scrollTo({left:track.clientWidth*i,behavior:RM?'auto':'smooth'}); };
+  // zoom de la photo affichée
+  let s=1, tx=0, ty=0, img=null;
+  const apply = () => { if(!img) return; img.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; v.classList.toggle('zoomed',s>1.01); };
+  const clamp = () => { if(!img) return; const r=img.parentNode.getBoundingClientRect(); const mx=r.width*(s-1)/2, my=r.height*(s-1)/2; tx=Math.max(-mx,Math.min(mx,tx)); ty=Math.max(-my,Math.min(my,ty)); };
+  function reset(){ if(img){ img.style.transition='transform .2s'; s=1; tx=ty=0; apply(); const i0=img; setTimeout(()=>{ i0.style.transition=''; },220); } img=null; v.classList.remove('zoomed'); }
+  const cur = () => slides[idx()] && slides[idx()].firstElementChild;
+  function zoomAt(cx,cy,ns){
+    img = img || cur(); if(!img) return;
+    const r = img.parentNode.getBoundingClientRect(), ox = cx-(r.left+r.width/2), oy = cy-(r.top+r.height/2);
+    tx = ox - (ox-tx)*ns/s; ty = oy - (oy-ty)*ns/s; s = ns; clamp();
+  }
+  let pinch=null, pan=null, lastTap=0, lastXY=[0,0];
+  const dist = t => Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  track.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){ img = img || cur(); pinch = {d:dist(e.touches), s, cx:(e.touches[0].clientX+e.touches[1].clientX)/2, cy:(e.touches[0].clientY+e.touches[1].clientY)/2}; pan=null; e.preventDefault(); }
+    else if(e.touches.length===1 && s>1.01){ pan = {x:e.touches[0].clientX-tx, y:e.touches[0].clientY-ty}; }
+  },{passive:false});
+  track.addEventListener('touchmove',e=>{
+    if(pinch && e.touches.length===2){ e.preventDefault(); const ns = Math.max(1,Math.min(4,pinch.s*dist(e.touches)/pinch.d)); zoomAt(pinch.cx,pinch.cy,ns); apply(); }
+    else if(pan && e.touches.length===1){ e.preventDefault(); tx = e.touches[0].clientX-pan.x; ty = e.touches[0].clientY-pan.y; clamp(); apply(); }
+  },{passive:false});
+  track.addEventListener('touchend',e=>{
+    if(e.touches.length<2) pinch=null; if(!e.touches.length) pan=null;
+    if(s<=1.01 && img){ reset(); }
+    if(e.changedTouches.length===1 && !e.touches.length){
+      const t = e.changedTouches[0], now = Date.now();
+      if(now-lastTap<300 && Math.hypot(t.clientX-lastXY[0],t.clientY-lastXY[1])<40){ e.preventDefault(); if(s>1.01) reset(); else { zoomAt(t.clientX,t.clientY,2.5); apply(); } lastTap=0; }
+      else { lastTap=now; lastXY=[t.clientX,t.clientY]; }
+    }
+  },{passive:false});
+  // souris / ordinateur
+  track.addEventListener('dblclick',e=>{ if(s>1.01) reset(); else { zoomAt(e.clientX,e.clientY,2.5); apply(); } });
+  track.addEventListener('wheel',e=>{ if(!e.ctrlKey&&!img&&Math.abs(e.deltaY)<Math.abs(e.deltaX)) return; e.preventDefault(); const ns=Math.max(1,Math.min(4,s*(e.deltaY<0?1.15:1/1.15))); zoomAt(e.clientX,e.clientY,ns); apply(); if(ns<=1.01) reset(); },{passive:false});
+  let md=null; track.addEventListener('mousedown',e=>{ if(s>1.01){ md={x:e.clientX-tx,y:e.clientY-ty}; e.preventDefault(); } });
+  window.addEventListener('mousemove',v._mm=e=>{ if(md){ tx=e.clientX-md.x; ty=e.clientY-md.y; clamp(); apply(); } });
+  window.addEventListener('mouseup',v._mu=()=>{ md=null; });
+  $('.vw-x',v).addEventListener('click',()=>closeViewer());
+  const pv=$('.vw-nav.prev',v), nx=$('.vw-nav.next',v);
+  pv&&pv.addEventListener('click',()=>goTo(idx()-1)); nx&&nx.addEventListener('click',()=>goTo(idx()+1));
+  v._key = e=>{ if(e.key==='Escape') closeViewer(); else if(e.key==='ArrowLeft') goTo(idx()-1); else if(e.key==='ArrowRight') goTo(idx()+1); };
+  document.addEventListener('keydown',v._key);
+  // bouton « retour » du téléphone : ferme la visionneuse au lieu de quitter la page
+  try{ history.pushState({viewer:1},''); v._hist = true; }catch(_){}
+  $('.vw-x',v).focus({preventScroll:true});
+}
+function closeViewer(silent){
+  const v = viewer; if(!v) return; viewer = null;
+  document.removeEventListener('keydown',v._key); window.removeEventListener('mousemove',v._mm); window.removeEventListener('mouseup',v._mu);
+  window.AMFeel && AMFeel.unlock();
+  v.classList.remove('on'); setTimeout(()=>v.remove(), silent?0:200);
+  if(v._hist && !silent && history.state && history.state.viewer){ v._popping = true; history.back(); }
+}
+window.addEventListener('popstate',()=>{ if(viewer) closeViewer(true); });
 // Service worker et mises à jour : voir /js/update.js
 })();

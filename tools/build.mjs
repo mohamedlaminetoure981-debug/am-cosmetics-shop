@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-for (const f of ['index.html', 'css', 'js', 'assets', 'images', 'icons', 'fonts', 'gestion', 'products.json', 'manifest.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', 'apple-touch-icon.png', 'apple-touch-icon-precomposed.png']) {
+for (const f of ['index.html', 'css', 'js', 'assets', 'images', 'icons', 'fonts', 'gestion', 'splash', 'offline.html', 'products.json', 'manifest.webmanifest', 'sw.js', 'robots.txt', 'sitemap.xml', 'apple-touch-icon.png', 'apple-touch-icon-precomposed.png']) {
   fs.cpSync(path.join(root, f), path.join(dist, f), { recursive: true });
 }
 fs.rmSync(path.join(dist, 'assets', 'logo.png'), { force: true }); // PNG HD : sert uniquement à générer les icônes
@@ -33,6 +33,6 @@ const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g
 const file = path.join(dist, 'index.html');
 let html = fs.readFileSync(file, 'utf8');
 if (!html.includes('<!--SNAPSHOT-->')) throw new Error('Marqueur <!--SNAPSHOT--> introuvable dans index.html');
-html = html.replace('<!--SNAPSHOT-->', `<script>window.__SNAP=${safe({ produits: snap.produits })};${shop ? `window.__SHOP=${safe(shop)};` : ''}</script>`);
+html = html.replace('<!--SNAPSHOT-->', `<script>window.__SNAP=${safe({ t: source === 'API en ligne' ? Date.now() : 0, produits: snap.produits })};${shop ? `window.__SHOP=${safe(shop)};` : ''}</script>`);
 fs.writeFileSync(file, html);
 console.log(`Instantané intégré : ${snap.produits.length} produits (${source}), ${Math.round(Buffer.byteLength(safe(snap)) / 1024)} Ko`);

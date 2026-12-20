@@ -2,7 +2,7 @@
 // Remplace CACHE_VERSION dans le sw.js PUBLIÉ (dist/sw.js) :
 //   - sur Netlify : 'amcs-' + les 7 premiers caractères du commit déployé (variable COMMIT_REF) ;
 //   - en local (pas de COMMIT_REF) : 'amcs-dev-' + horodatage.
-// Chaque push sur main donne donc une nouvelle version, et la bannière « Nouvelle version disponible » s'affiche.
+// Chaque push sur main donne donc une nouvelle version, installée automatiquement sur les téléphones (rechargement discret, voir js/update.js).
 // Ne modifiez jamais CACHE_VERSION à la main dans sw.js.
 import fs from 'node:fs';
 import path from 'node:path';

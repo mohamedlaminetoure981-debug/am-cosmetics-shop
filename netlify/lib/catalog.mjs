@@ -76,5 +76,5 @@ export async function purge() {
   try {
     const { purgeCache } = await import('@netlify/functions');
     await purgeCache({ tags: ['products'] });
-  } catch { /* hors Netlify ou jeton absent : le cache expire de lui-même en 60 s */ }
+  } catch (e) { console.warn('purge products:', e && e.message); /* le cache expire de lui-même en 30 s */ }
 }

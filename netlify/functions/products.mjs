@@ -19,7 +19,7 @@ export default handle(async (req) => {
     return json({ produits }, 200, {
       // Navigateur : toujours revérifier. Réseau Netlify : 60 s (vidé aussitôt à chaque modification).
       'cache-control': 'public, max-age=0, must-revalidate',
-      'netlify-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=120',
+      'netlify-cdn-cache-control': 'public, s-maxage=30',   // 30 s maximum au CDN, sans copie périmée ; vidé à chaque enregistrement
       'cache-tag': 'products',
     });
   }
