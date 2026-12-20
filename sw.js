@@ -1,7 +1,8 @@
 // Service worker AM Cosmetics&Shop : site hors-ligne + cache des images et polices.
 // Règle d'or : jamais de vieux fichiers pour la page, le manifest et les icônes (ils passent toujours par le réseau).
-// Une seule constante de version : à incrémenter à chaque déploiement qui doit proposer « Mettre à jour ».
-const CACHE_VERSION = 'amcs-v6';
+// Version : remplacée AUTOMATIQUEMENT au build par tools/sw-version.mjs ('amcs-' + commit Netlify).
+// Ne jamais la modifier à la main : chaque push sur main crée une nouvelle version et la bannière de mise à jour.
+const CACHE_VERSION = 'amcs-dev';
 const SHELL = ['/', '/index.html', '/css/style.css', '/js/app.js', '/js/config.js', '/js/install.js', '/js/update.js', '/products.json', '/fonts/montserrat-latin.woff2', '/fonts/playfair-latin.woff2', '/assets/logo-160.webp'];
 // Installation : on prépare les fichiers de base, SANS prendre la main tout de suite.
 // La nouvelle version attend que la cliente touche « Mettre à jour » (message SKIP_WAITING envoyé par js/update.js).

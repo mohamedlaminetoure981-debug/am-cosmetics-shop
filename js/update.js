@@ -20,7 +20,13 @@
     + 'background:linear-gradient(135deg,#EE6FA0,#C2185B);box-shadow:0 0 0 1px rgba(245,215,142,.8),0 6px 18px -4px rgba(238,111,160,.8)}'
     + '.upd-go[disabled]{opacity:.7}'
     + '.upd-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:rgba(248,200,220,.55);color:#C2185B;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}'
-    + '@media (prefers-reduced-motion:reduce){.upd-bar{transition:none}}';
+    // Tant que la bannière est visible, tout descend de sa hauteur : la barre du haut et le bouton retour restent accessibles.
+    + 'html{--upd-h:0px}'
+    + '.topbar,.top,main#view,.sheet{transition:height .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),padding-top .45s cubic-bezier(.2,.8,.2,1)}'
+    + '.upd-on .topbar{height:calc(var(--top-h,62px) + env(safe-area-inset-top) + var(--upd-h));padding-top:calc(env(safe-area-inset-top) + var(--upd-h))}'   // site public : la barre du haut s’agrandit sous la bannière
+    + '.upd-on main#view{padding-top:calc(var(--top-h,62px) + env(safe-area-inset-top) + 14px + var(--upd-h))}'
+    + '.upd-on .top{padding-top:calc(10px + env(safe-area-inset-top) + var(--upd-h))}.upd-on .sheet{top:var(--upd-h)}'   // /gestion
+    + '@media (prefers-reduced-motion:reduce){.upd-bar,.topbar,.top,main#view,.sheet{transition:none}}';
 
   function showBar() {
     if (!reg || !reg.waiting || dismissed === reg.waiting) return;
@@ -36,9 +42,15 @@
     }
     bar.querySelector('.upd-go').disabled = false;
     bar.hidden = false;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('on'); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('on'); setOffset(true); }); });
   }
-  function hideBar() { if (bar) { bar.classList.remove('on'); setTimeout(function () { if (bar && !bar.classList.contains('on')) bar.hidden = true; }, 450); } }
+  function setOffset(on) {
+    var root = document.documentElement;
+    if (on && bar) { root.style.setProperty('--upd-h', (bar.offsetHeight + 16) + 'px'); root.classList.add('upd-on'); }
+    else { root.classList.remove('upd-on'); root.style.removeProperty('--upd-h'); }
+  }
+  window.addEventListener('resize', function () { if (bar && bar.classList.contains('on')) setOffset(true); });
+  function hideBar() { setOffset(false); if (bar) { bar.classList.remove('on'); setTimeout(function () { if (bar && !bar.classList.contains('on')) bar.hidden = true; }, 450); } }
 
   function applyUpdate() {
     if (!reg || !reg.waiting) { location.reload(); return; }
