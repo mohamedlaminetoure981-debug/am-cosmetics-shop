@@ -5,6 +5,18 @@ export const CATEGORIES = ['perruques', 'robes', 'beaute', 'accessoires'];
 export const REF_PREFIX = { perruques: 'P', robes: 'R', beaute: 'B', accessoires: 'A' };
 export const REF = /^[A-Z][0-9]{2,4}$/;
 export const DEFAULT_WA = '224663153378';
+export const TYPES = ['appeler', 'confirmer', 'complete'];
+// Type d'une ligne de commande selon les options choisies (jamais bloquant) :
+// rien choisi sur un article à options = appeler ; une partie = confirmer ; tout, ou article sans option = complete.
+export function itemType(p, color, size) {
+  const groups = [];
+  if ((p.tailles || []).length || (p.longueurs || []).length) groups.push({ lab: (p.tailles || []).length ? 'taille' : 'longueur', v: size });
+  if ((p.couleurs || []).length) groups.push({ lab: 'couleur', v: color });
+  const missing = groups.filter((g) => !g.v).map((g) => g.lab);
+  const type = !groups.length || !missing.length ? 'complete' : missing.length === groups.length ? 'appeler' : 'confirmer';
+  return { type, missing };
+}
+export const worstType = (types) => (types.includes('appeler') ? 'appeler' : types.includes('confirmer') ? 'confirmer' : 'complete');
 export const STATUSES = ['nouvelle', 'confirmee', 'livree', 'annulee'];
 
 const bad = (m) => { throw new HttpError(400, m); };
@@ -94,12 +106,15 @@ export function order(body, catalog) {
     const color = str(it.color, 'Couleur', { max: 40 });
     const col = (p.couleurs || []).find((c) => c.nom === color);
     const photo = (p.photos || [])[col && col.photo != null ? col.photo : 0] || (p.photos || [])[0] || '';
-    items.push({ id: p.id, ref: p.ref || '', nom: p.nom, photo, color, size: str(it.size, 'Taille', { max: 30 }), qty, prix: p.prix });
+    const size = str(it.size, 'Taille', { max: 30 });
+    const t = itemType(p, color, size);
+    items.push({ id: p.id, ref: p.ref || '', nom: p.nom, photo, color, size, qty, prix: p.prix, type: t.type, manque: t.missing });
     if (p.prix > 0) total += p.prix * qty; else ask++;
   }
   if (!items.length) bad('Ces articles ne sont plus disponibles.');
   const source = str(body.source, 'Source', { max: 200 });
-  return { nom, tel, quartier, items, total, ask, source, sourceKey: sourceKey(source), ...(rapide ? { rapide: true } : {}) };
+  const type = worstType(items.map((i) => i.type)); // calculé ici, jamais fourni par le navigateur
+  return { nom, tel, quartier, items, total, ask, type, source, sourceKey: sourceKey(source), ...(rapide ? { rapide: true } : {}) };
 }
 
 export function sourceKey(s) {

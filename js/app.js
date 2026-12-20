@@ -123,7 +123,6 @@ function card(p,i,opts={}){  // opts.eager : image visible dès le chargement (c
       <a class="card-link" href="#/produit/${id}">
       <div class="ph skel ${p.epuise?'sold':''}">${imgTag(thumb(p.photos[0]),p.nom,!!opts.eager,p.photos[0],CARD_SIZES)}${p.epuise?'<span class="badge out">Épuisé</span>':(soon?'<span class="badge soon">Bientôt</span>':(p.nouveaute?'<span class="badge">Nouveau</span>':''))}</div>
       <div class="meta"><h3>${esc(p.nom)}</h3>${priceHtml(p)}</div></a>
-      <button class="spk" type="button" data-act="speak" data-id="${id}" aria-label="Écouter le nom et le prix"><svg><use href="#i-sound"/></svg></button>
       ${act}
     </div></div>`;
 }
@@ -195,7 +194,7 @@ const pages = {
       <div>
       <div class="info">
         <h1 class="reveal">${esc(p.nom)}</h1>
-        <div class="pline reveal" style="--i:1">${priceHtml(p)}<button class="spk lg" type="button" data-act="speak" data-id="${esc(p.id)}" aria-label="Écouter le nom et le prix"><svg><use href="#i-sound"/></svg></button></div>
+        <div class="pline reveal" style="--i:1">${priceHtml(p)}</div>
         ${p.ref?`<p class="ref reveal" style="--i:1">Réf. ${esc(p.ref)}</p>`:''}
         ${p.description?`<p class="desc reveal" style="--i:2">${esc(p.description)}</p>`:''}
         ${colors.length?`<div class="opt reveal" style="--i:3"><span class="lab">Couleur : <b id="colLab">au choix</b> <small>(facultatif)</small></span>
@@ -228,7 +227,7 @@ const pages = {
       const photo = (()=>{ const c=(p.couleurs||[]).find(c=>c.nom===i.color); return p.photos[c&&c.photo!=null?c.photo:0]||p.photos[0]; })();
       return `<div class="ci reveal" style="--i:${n%5}" data-key="${esc(i.key)}"><div class="del-bg"><svg><use href="#i-trash"/></svg></div>
       <div class="ci-in"><a href="#/produit/${esc(p.id)}"><img src="${esc(thumb(photo))}" alt="${esc(p.nom)}" loading="lazy"></a>
-        <div class="ci-b"><h3>${esc(p.nom)}</h3><small>${[i.color,i.size].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</small>
+        <div class="ci-b"><h3>${esc(p.nom)}</h3><small>${[i.color,i.size].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</small>${(t=>`<span class="otype t-${t.type}">${TYPE_LAB[t.type]}${t.type==='confirmer'?` · ${esc(t.missing.join(', '))}`:''}</span>`)(optInfo(p,i))}
           <div class="ci-row"><div class="qty"><button type="button" data-act="cq-" data-key="${esc(i.key)}" aria-label="Moins"><svg><use href="#i-minus"/></svg></button><output>${i.qty}</output><button type="button" data-act="cq+" data-key="${esc(i.key)}" aria-label="Plus"><svg><use href="#i-plus"/></svg></button></div>
           ${p.prix>0?`<span class="price">${fmt(p.prix*i.qty)} GNF</span>`:`<span class="price ask">Prix sur WhatsApp</span>`}</div></div>
         <button class="x" type="button" data-act="del" data-key="${esc(i.key)}" aria-label="Supprimer"><svg><use href="#i-trash"/></svg></button></div></div>`;}).join('')}</div>
@@ -410,7 +409,9 @@ function sendOrder(form){
   lines.forEach(({i,p},n)=>{
     m += `${nums[n]||'▪️'} *${p.nom}*\n`;
     if(p.ref) m += `   🔖 Réf : ${p.ref}\n`;
-    optLines(p,i).forEach(l=>{ m += `   ${l}\n`; });
+    const inf = optInfo(p,i);
+    inf.chosen.forEach(l=>{ m += `   ${l}\n`; });
+    m += inf.type==='appeler' ? `   📞 Merci de m'appeler pour les détails\n` : inf.type==='confirmer' ? `   ❓ À préciser : ${inf.missing.join(', ')}\n` : `   ✅ Complet\n`;
     m += `   🔢 Quantité : ${i.qty}\n`;
     m += `   💰 ${p.prix>0?fmtWa(p.prix*i.qty)+' GNF':'Prix à confirmer'}\n`;
     m += `   📷 ${photoUrl(p,i.color)}\n\n`;
@@ -441,22 +442,30 @@ function openWhatsAppAfterSave(url,payload,el){
 const sizesOf = p => p.tailles&&p.tailles.length ? p.tailles : (p.longueurs||[]);
 const sizeWord = p => p.tailles&&p.tailles.length ? 'Taille' : 'Longueur';
 function photoUrl(p,color){ const c=(p.couleurs||[]).find(c=>c.nom===color); const ph = p.photos[c&&c.photo!=null?c.photo:0]||p.photos[0]||''; try{ return new URL(ph, location.origin+'/').href; }catch(_){ return ph; } }
-function optLines(p,o){
-  const hasS = sizesOf(p).length>0, hasC = (p.couleurs||[]).length>0, out = [];
-  if(o.size) out.push(`📏 ${sizeWord(p)} : ${o.size}`);
-  if(o.color) out.push(`🎨 Couleur : ${o.color}`);
-  if(!o.size && !o.color){ if(hasS||hasC) out.push(`📏 ${hasS&&hasC?'Taille / couleur':hasS?sizeWord(p):'Couleur'} : je veux de l'aide pour choisir`); }
-  else { if(hasS&&!o.size) out.push(`📏 ${sizeWord(p)} : je veux de l'aide pour choisir`); if(hasC&&!o.color) out.push(`🎨 Couleur : je veux de l'aide pour choisir`); }
-  return out;
+/* Type de commande, calculé selon ce que la cliente a choisi (jamais bloquant) :
+   appeler   = article avec options, rien choisi (bouton Commander d'une carte, ou fiche sans choix)
+   confirmer = une partie des options choisies
+   complete  = toutes les options choisies, ou article sans option */
+function optInfo(p,o){
+  const groups = [];
+  if(sizesOf(p).length) groups.push({k:'size',lab:sizeWord(p),ico:'📏'});
+  if((p.couleurs||[]).length) groups.push({k:'color',lab:'Couleur',ico:'🎨'});
+  const chosen = groups.filter(g=>o[g.k]), missing = groups.filter(g=>!o[g.k]);
+  const type = !groups.length || !missing.length ? 'complete' : chosen.length ? 'confirmer' : 'appeler';
+  return {type, chosen:chosen.map(g=>`${g.ico} ${g.lab} : ${o[g.k]}`), missing:missing.map(g=>g.lab.toLowerCase())};
 }
+const TYPE_LAB = {appeler:'📞 À appeler', confirmer:'📝 À confirmer', complete:'✅ Complète'};
 function orderMsg(p,o){
-  const q = o.qty>1 ? o.qty : 1;
-  const L = ['Bonjour 👋 Je veux commander :', `🛍️ ${p.nom}`,
-    p.prix>0 ? `💰 ${fmtWa(p.prix)} GNF${q>1?` × ${q} = ${fmtWa(p.prix*q)} GNF`:''}` : '💰 Prix sur WhatsApp'];
+  const q = o.qty>1 ? o.qty : 1, inf = optInfo(p,o);
+  const L = [];
+  if(inf.type==='complete') L.push('✅ Commande complète');
+  L.push('Bonjour 👋 Je veux commander cet article :', `🛍️ ${p.nom}`,
+    p.prix>0 ? `💰 ${fmtWa(p.prix)} GNF${q>1?` × ${q} = ${fmtWa(p.prix*q)} GNF`:''}` : '💰 Prix sur WhatsApp');
   if(q>1 && !(p.prix>0)) L.push(`🔢 Quantité : ${q}`);
   if(p.ref) L.push(`🔖 Réf : ${p.ref}`);
   L.push(`📷 ${photoUrl(p,o.color)}`);
-  L.push(...optLines(p,o));
+  if(inf.type==='appeler') L.push("📞 Merci de m'appeler pour les détails.");
+  else { L.push(...inf.chosen); if(inf.type==='confirmer') L.push(`❓ À préciser : ${inf.missing.join(', ')}`); }
   return withSource(L.join('\n'));
 }
 function orderNow(p,o,btn){
@@ -467,23 +476,6 @@ function orderNow(p,o,btn){
     items:[{id:p.id,color:o.color||'',size:o.size||'',qty:q}]},btn);
 }
 
-/* Lecture à voix haute du nom et du prix (le bouton n'apparaît que si le téléphone a une voix) */
-const TTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-const voices = () => { try{ return speechSynthesis.getVoices()||[]; }catch(_){ return []; } };
-function ttsCheck(){ document.documentElement.classList.toggle('tts', TTS && voices().length>0); }
-if(TTS){ ttsCheck(); try{ speechSynthesis.addEventListener('voiceschanged',ttsCheck); }catch(_){ speechSynthesis.onvoiceschanged = ttsCheck; } setTimeout(ttsCheck,1200); }
-function speak(p,btn){
-  if(!TTS) return;
-  try{
-    speechSynthesis.cancel();
-    const v = voices(), fr = v.find(x=>/^fr[-_]FR/i.test(x.lang)) || v.find(x=>/^fr/i.test(x.lang));
-    const txt = `${p.nom}. ${p.epuise?'Épuisé. ':''}${p.prix>0 ? `${p.prix} francs guinéens.` : 'Prix sur WhatsApp.'}`;
-    const u = new SpeechSynthesisUtterance(txt); u.lang = fr ? fr.lang : 'fr-FR'; if(fr) u.voice = fr; u.rate = .92;
-    $$('.spk.on').forEach(x=>x.classList.remove('on')); if(btn) btn.classList.add('on');
-    u.onend = u.onerror = () => { if(btn) btn.classList.remove('on'); };
-    speechSynthesis.speak(u);
-  }catch(_){}
-}
 function reserve(p,o){
   const det = [o&&o.color?`Couleur : ${o.color}`:'',o&&o.size?`${(p.tailles&&p.tailles.length)?'Taille':'Longueur'} : ${o.size}`:''].filter(Boolean).join(' · ');
   const m = withSource(`Bonjour ${CFG.SHOP_NAME} 💖\nJe souhaite *réserver* ce modèle du prochain arrivage :\n\n✨ *${p.nom}*${det?`\n${det}`:''}\n\nJ'ai bien compris qu'*une avance par Orange Money confirme la réservation*. Pouvez-vous me donner le montant de l'avance et la date d'arrivée ? Merci !`);
@@ -504,7 +496,6 @@ document.addEventListener('click',e=>{
   if(act==='size'){ const off = sel.size===b.dataset.v; sel.size = off?'':b.dataset.v; $$('.size').forEach(s=>s.classList.toggle('on',!off&&s===b)); $('#sizeLab').textContent=off?'au choix':b.dataset.v; return; }
   if(act==='order'){ e.preventDefault(); const op = byId(b.dataset.id); if(!op) return; if(op.epuise){ toast('Cet article est épuisé'); return; }
     orderNow(op, b.dataset.detail&&p&&p.id===op.id ? sel : {}, b); return; }
-  if(act==='speak'){ e.preventDefault(); const sp = byId(b.dataset.id); if(sp) speak(sp,b); return; }
   if(act==='q+'&&p){ sel.qty=Math.min(99,sel.qty+1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='q-'&&p){ sel.qty=Math.max(1,sel.qty-1); $('#qv').textContent=sel.qty; updateTot(p); return; }
   if(act==='add'&&p){

@@ -226,3 +226,15 @@ details.more[open]{padding-bottom:14px}
 .ref{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:8px;background:#2b1a24;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .ref.lg{display:inline-block;font-size:14px;padding:2px 10px;margin:0 0 4px}
 .item .thumb.big{width:84px;height:84px;object-fit:cover;display:block}
+
+/* Types de commande */
+.otype{display:inline-block;white-space:nowrap;margin:0 0 4px;padding:3px 11px;border-radius:999px;font-size:13.5px;font-weight:800;line-height:1.4;width:fit-content}
+.omiss{display:block;margin:0 0 6px;font-size:13px;font-weight:700;color:#735600}
+.row .main .omiss,.item .main .omiss{color:#735600}
+.otype.t-appeler{background:#ffe1c2;color:#9a4300;border:1.5px solid #f39a3c}
+.otype.t-confirmer{background:#fff2b3;color:#735600;border:1.5px solid #e6c229}
+.otype.t-complete{background:#d4f5e1;color:#0f6e3a;border:1.5px solid #3cc47a}
+.row .main .otype{margin-bottom:6px}
+.item .main .otype{margin-top:6px}
+.otype-card.t-appeler{border-left:6px solid #f39a3c}.otype-card.t-confirmer{border-left:6px solid #e6c229}.otype-card.t-complete{border-left:6px solid #3cc47a}
+.tchips .chip.t-appeler.on{background:linear-gradient(135deg,#f7a54f,#d9730d)}.tchips .chip.t-confirmer.on{background:linear-gradient(135deg,#f1cf3b,#c9a100);color:#3b2d00}.tchips .chip.t-complete.on{background:linear-gradient(135deg,#3cc47a,#128c4a)}

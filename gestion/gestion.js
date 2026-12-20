@@ -33,12 +33,13 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   cam: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  phone: '<path d="M6.5 3.5h3l1.6 4-2 1.4a11 11 0 0 0 5 5l1.4-2 4 1.6v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/>',
   img: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3 3 2-2 4 4"/>',
 };
 const ic = (n, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true">${ICON[n]}</svg>`;
 
 /* ---------- état ---------- */
-const S = { tab: 'home', products: [], orders: [], visits: {}, ordFilter: 'all', pq: '', pcat: 'all', cq: '', editPrice: null, loaded: false, busy: false };
+const S = { tab: 'home', products: [], orders: [], visits: {}, ordFilter: 'all', typeFilter: 'all', pq: '', pcat: 'all', cq: '', editPrice: null, loaded: false, busy: false };
 const app = $('#app');
 
 /* ---------- utilitaires ---------- */
@@ -75,8 +76,29 @@ const imgSrc = p => '/' + String(p || '').replace(/^\//, '');
 const thumbSrc = p => imgSrc(p).replace(/\.(webp|jpg|png)$/, '-t.$1');
 const DEFAULT_WA = '224663153378';
 const showWa = n => { const d = String(n || DEFAULT_WA); return d.length === 12 && d.startsWith('224') ? `+224 ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : '+' + d.replace(/(\d{3})(?=\d)/g, '$1 '); };
-const oName = o => o.nom || 'Commande rapide';
-const oPlace = o => o.quartier || (o.rapide ? 'Nom et quartier à demander sur WhatsApp' : '—');
+const oName = o => o.nom || 'Cliente WhatsApp';
+const oPlace = o => o.quartier || (o.nom ? '—' : 'Nom et quartier à demander sur WhatsApp');
+/* Type de commande : 📞 À appeler · 📝 À confirmer · ✅ Complète.
+   Les anciennes commandes en un geste deviennent « À appeler » ; les autres anciennes sont recalculées avec le catalogue. */
+const TYPES = { appeler: { label: '📞 À appeler', short: 'À appeler' }, confirmer: { label: '📝 À confirmer', short: 'À confirmer' }, complete: { label: '✅ Complète', short: 'Complètes' } };
+function itemType(i) {
+  if (i.type && TYPES[i.type]) return { type: i.type, manque: i.manque || [] };
+  const p = prodById(i.id); if (!p) return { type: 'complete', manque: [] };
+  const g = [];
+  if ((p.tailles || []).length || (p.longueurs || []).length) g.push({ lab: (p.tailles || []).length ? 'taille' : 'longueur', v: i.size });
+  if ((p.couleurs || []).length) g.push({ lab: 'couleur', v: i.color });
+  const manque = g.filter(x => !x.v).map(x => x.lab);
+  return { type: !g.length || !manque.length ? 'complete' : manque.length === g.length ? 'appeler' : 'confirmer', manque };
+}
+function oType(o) {
+  if (o.type && TYPES[o.type]) return o.type;
+  if (o.rapide) return 'appeler';
+  const t = o.items.map(i => itemType(i).type);
+  return t.includes('appeler') ? 'appeler' : t.includes('confirmer') ? 'confirmer' : 'complete';
+}
+const oMissing = o => [...new Set(o.items.flatMap(i => itemType(i).manque))];
+const typeBadge = (t, extra) => `<span class="otype t-${t}">${TYPES[t].label}</span>${extra ? `<small class="omiss">❓ ${esc(extra)}</small>` : ''}`;
+const oBadge = o => { const t = oType(o); return typeBadge(t, t === 'confirmer' ? 'à préciser : ' + oMissing(o).join(', ') : ''); };
 const refTag = r => r ? `<span class="ref">${esc(r)}</span>` : '';
 const prodById = id => S.products.find(p => p.id === id);
 const counted = o => o.status !== 'annulee';
@@ -200,10 +222,12 @@ function renderHome() {
 /* ---------- COMMANDES ---------- */
 function renderOrders() {
   const counts = { all: S.orders.length }; Object.keys(STATUS).forEach(k => counts[k] = S.orders.filter(o => o.status === k).length);
-  const list = S.orders.filter(o => S.ordFilter === 'all' || o.status === S.ordFilter);
-  $('#screen').innerHTML = `<div class="chips" role="tablist">${[['all', 'Toutes'], ...Object.entries(STATUS).map(([k, v]) => [k, v.label + (k === 'nouvelle' || k === 'annulee' ? 's' : 's')])].map(([k, l]) => `<button class="chip ${S.ordFilter === k ? 'on' : ''}" data-ofilter="${k}">${l} <small>${counts[k]}</small></button>`).join('')}</div>
+  const tcounts = { all: S.orders.length }; Object.keys(TYPES).forEach(k => tcounts[k] = S.orders.filter(o => oType(o) === k).length);
+  const list = S.orders.filter(o => (S.ordFilter === 'all' || o.status === S.ordFilter) && (S.typeFilter === 'all' || oType(o) === S.typeFilter));
+  $('#screen').innerHTML = `<div class="chips tchips" role="tablist" aria-label="Type de commande">${[['all', 'Tous types'], ...Object.entries(TYPES).map(([k, v]) => [k, v.label])].map(([k, l]) => `<button class="chip t-${k} ${S.typeFilter === k ? 'on' : ''}" data-tfilter="${k}">${l} <small>${tcounts[k]}</small></button>`).join('')}</div>
+    <div class="chips" role="tablist">${[['all', 'Toutes'], ...Object.entries(STATUS).map(([k, v]) => [k, v.label + (k === 'nouvelle' || k === 'annulee' ? 's' : 's')])].map(([k, l]) => `<button class="chip ${S.ordFilter === k ? 'on' : ''}" data-ofilter="${k}">${l} <small>${counts[k]}</small></button>`).join('')}</div>
     <div class="list grid3">${list.length ? list.map(o => `<button class="row" data-order="${esc(o.id)}">
-        <div class="main"><b>${o.rapide ? '⚡ ' : ''}${esc(oName(o))}</b><span>${o.items.map(i => i.ref).filter(Boolean).slice(0, 4).map(esc).join(' · ') || esc(oPlace(o))} · ${dateLabel(o.createdAt)}</span><span class="pill s-${o.status}" style="margin-top:6px">${STATUS[o.status].label}</span></div>
+        <div class="main">${oBadge(o)}<b>${esc(oName(o))}</b><span>${o.items.map(i => i.ref).filter(Boolean).slice(0, 4).map(esc).join(' · ') || esc(oPlace(o))} · ${dateLabel(o.createdAt)}</span><span class="pill s-${o.status}" style="margin-top:6px">${STATUS[o.status].label}</span></div>
         <div class="amt">${o.total ? fmt(o.total) + ' GNF' : 'Prix à confirmer'}</div>${ic('chev', 'chev')}</button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${S.orders.length ? 'Aucune commande dans cette liste' : 'Pas encore de commande'}</b>${S.orders.length ? 'Essayez un autre filtre.' : 'Quand une cliente commande sur le site, elle apparaît ici.'}</div>`}</div>`;
 }
 
@@ -212,18 +236,18 @@ function showOrder(id) {
   const body = `<div class="stack">
     <div class="card"><div class="sumline"><span class="pill s-${o.status}">${STATUS[o.status].label}</span><span class="hint" style="margin:0">${dateLabel(o.createdAt)}</span></div>
       ${o.items.map(i => { const p = prodById(i.id); const ph = i.photo || (p && p.photos[0]); const ref = i.ref || (p && p.ref) || ''; return `<div class="item">${ph ? `<a href="${esc(imgSrc(ph))}" target="_blank" rel="noopener" aria-label="Voir la photo en grand"><img class="thumb big" src="${esc(thumbSrc(ph))}" alt="${esc(i.nom)}" loading="lazy" onerror="this.onerror=null;this.src='${esc(imgSrc(ph))}'"></a>` : '<div class="thumb big"></div>'}
-        <div class="main">${ref ? `<span class="ref lg">Réf. ${esc(ref)}</span>` : ''}<b>${esc(i.nom)}</b><small>${[i.color, i.size].filter(Boolean).map(esc).join(' · ') || (o.rapide ? 'Taille / couleur : à choisir avec la cliente' : '&nbsp;')}</small><small>Quantité : ${i.qty}</small></div>
+        <div class="main">${ref ? `<span class="ref lg">Réf. ${esc(ref)}</span>` : ''}<b>${esc(i.nom)}</b><small>${[i.color, i.size].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</small>${(t => typeBadge(t.type, t.type === 'confirmer' ? 'à préciser : ' + t.manque.join(', ') : ''))(itemType(i))}<small>Quantité : ${i.qty}</small></div>
         <b>${i.prix > 0 ? fmt(i.prix * i.qty) + ' GNF' : 'À confirmer'}</b></div>`; }).join('')}
       <div class="total"><span>Total</span><span>${fmt(o.total)} GNF</span></div>
       ${o.ask ? `<p class="hint">+ ${o.ask} article${o.ask > 1 ? 's' : ''} dont le prix est à confirmer avec la cliente.</p>` : ''}</div>
-    ${o.rapide ? '<p class="hint" style="margin:0">⚡ Commande en un geste (bouton « Commander ») : la cliente vous écrit sur WhatsApp. Demandez-lui son nom et son quartier dans la conversation.</p>' : ''}
+    <div class="card otype-card t-${oType(o)}">${oBadge(o)}<p class="hint" style="margin:8px 0 0">${({ appeler: 'La cliente a touché « Commander » sans choisir de détails : appelez-la ou répondez-lui sur WhatsApp pour la taille, la couleur, la livraison.', confirmer: 'Une partie des détails est choisie. Confirmez avec elle ce qui manque : ' + esc(oMissing(o).join(', ')) + '.', complete: 'Tous les détails sont choisis. Il reste à confirmer la livraison et le paiement.' })[oType(o)]}${o.nom ? '' : ' Demandez aussi son nom et son quartier.'}</p></div>
     <div class="card"><div class="kv"><span>Cliente</span><b>${esc(oName(o))}</b></div>
       <div class="kv"><span>Téléphone</span><b>${o.tel ? `<a href="tel:${esc(o.tel.replace(/[^0-9+]/g, ''))}" style="color:var(--magenta)">${esc(o.tel)}</a>` : '—'}</b></div>
       <div class="kv"><span>Quartier</span><b>${esc(o.quartier || '—')}</b></div>
       <div class="kv"><span>Venue de</span><b>${SRC[o.sourceKey] || 'Direct'}</b></div></div>
     <div class="card"><div class="lab" style="font-weight:700;margin-bottom:10px">Changer l’état de la commande</div>
       <div class="seg">${Object.entries(STATUS).map(([k, v]) => `<button class="s-${k} ${o.status === k ? 'on' : ''}" data-setstatus="${k}" data-id="${esc(o.id)}"><span>${v.label}</span></button>`).join('')}</div></div>
-    ${waPhone(o.tel) ? `<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(o.tel, `Bonjour ${(o.nom || '').split(' ')[0]} 💖, c’est ${SHOP}. Nous vous écrivons au sujet de votre commande.`))}">${ic('wa')} Écrire à la cliente</a>` : '<p class="hint" style="text-align:center">Cette cliente n’a pas laissé de numéro de téléphone.</p>'}
+    ${waPhone(o.tel) ? `${oType(o) !== 'complete' ? `<a class="btn" href="tel:+${esc(waPhone(o.tel))}">${ic('phone')} Appeler ${esc(o.tel)}</a>` : ''}<a class="btn wa" target="_blank" rel="noopener" href="${esc(waLink(o.tel, `Bonjour ${(o.nom || '').split(' ')[0]} 💖, c’est ${SHOP}. Nous vous écrivons au sujet de votre commande.`))}">${ic('wa')} Écrire sur WhatsApp</a>` : `<p class="hint" style="text-align:center">${o.nom ? 'Cette cliente n’a pas laissé de numéro de téléphone.' : 'Pas de numéro enregistré : la cliente vous a écrit sur WhatsApp, répondez-lui dans la conversation.'}</p>`}
     <button class="btn danger" data-delorder="${esc(o.id)}">${ic('trash')} Supprimer cette commande</button></div>`;
   openSheet('Détail de la commande', body);
 }
@@ -507,6 +531,7 @@ document.addEventListener('click', async e => {
   if (d.tab) { show(d.tab); return; }
   if (d.go) { if (d.filter) S.ordFilter = d.filter; show(d.go); return; }
   if (d.ofilter) { S.ordFilter = d.ofilter; rerender(); return; }
+  if (d.tfilter) { S.typeFilter = d.tfilter; rerender(); return; }
   if (d.order) { showOrder(d.order); return; }
   if (d.setstatus) { setStatus(d.id, d.setstatus); return; }
   if (d.delorder) { delOrder(d.delorder); return; }
