@@ -563,5 +563,5 @@ getJson('/api/shop',5000).then(d=>{ if(!d||!d.shop) return;
     const changed = sig(pick(d.shop))!==sig(pick(SHOP));
     Object.assign(SHOP,d.shop); store.set(LS_S,d.shop); setWaLinks();
     if(changed && !loadingData && current.name!=='panier' && current.name!=='recherche') softRender(); }).catch(()=>{});
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+// Service worker et mises à jour : voir /js/update.js
 })();

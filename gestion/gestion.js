@@ -554,7 +554,7 @@ setInterval(async () => {
 }, 60000);
 
 /* ---------- démarrage ---------- */
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+// Service worker et mises à jour : voir /js/update.js
 if (window.AMInstall) AMInstall.init({ banner: false, name: 'AM Gestion', icon: '/icons/gestion-192.png' });
 (async () => {
   try { const me = await api('GET', '/api/me'); if (me.admin) { try { localStorage.setItem('amcs_admin', '1'); } catch (e) { /* ok */ } start(); } else showLogin(me.configured === false ? 'L’espace de gestion n’est pas encore activé sur ce site.' : ''); }

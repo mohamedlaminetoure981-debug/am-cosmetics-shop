@@ -1,0 +1,78 @@
+/* AM Cosmetics&Shop — mises à jour de l'appli (site public et /gestion).
+   Enregistre le service worker et affiche « Nouvelle version disponible » quand une nouvelle version attend.
+   Un toucher sur « Mettre à jour » active la nouvelle version puis recharge l'appli UNE seule fois.
+   Rien n'est effacé : panier, réglages (localStorage) et connexion à /gestion (cookie) sont conservés. */
+(function () {
+  'use strict';
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+
+  var CHECK_EVERY = 30 * 60 * 1000;   // recherche de mise à jour toutes les 30 minutes
+  var reg = null, bar = null, dismissed = null, accepted = false, reloading = false;
+
+  var css = '.upd-bar{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:95;'
+    + 'width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:22px;'
+    + 'background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);'
+    + 'border:1px solid rgba(201,150,43,.55);box-shadow:0 14px 34px -12px rgba(194,24,75,.55),0 0 22px rgba(201,150,43,.25);'
+    + 'font-family:Montserrat,system-ui,sans-serif;color:#1B0F17;transition:transform .45s cubic-bezier(.2,.8,.2,1)}'
+    + '.upd-bar.on{transform:translate(-50%,0)}'
+    + '.upd-bar p{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;line-height:1.3}'
+    + '.upd-go{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;'
+    + 'background:linear-gradient(135deg,#EE6FA0,#C2185B);box-shadow:0 0 0 1px rgba(245,215,142,.8),0 6px 18px -4px rgba(238,111,160,.8)}'
+    + '.upd-go[disabled]{opacity:.7}'
+    + '.upd-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:rgba(248,200,220,.55);color:#C2185B;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}'
+    + '@media (prefers-reduced-motion:reduce){.upd-bar{transition:none}}';
+
+  function showBar() {
+    if (!reg || !reg.waiting || dismissed === reg.waiting) return;
+    if (!bar) {
+      var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+      bar = document.createElement('div');
+      bar.className = 'upd-bar'; bar.setAttribute('role', 'status'); bar.setAttribute('aria-live', 'polite');
+      bar.innerHTML = '<p>✨ Nouvelle version disponible</p><button type="button" class="upd-go">Mettre à jour</button>'
+        + '<button type="button" class="upd-x" aria-label="Fermer">×</button>';
+      document.body.appendChild(bar);
+      bar.querySelector('.upd-go').addEventListener('click', applyUpdate);
+      bar.querySelector('.upd-x').addEventListener('click', function () { dismissed = reg && reg.waiting; hideBar(); });
+    }
+    bar.querySelector('.upd-go').disabled = false;
+    bar.hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('on'); }); });
+  }
+  function hideBar() { if (bar) { bar.classList.remove('on'); setTimeout(function () { if (bar && !bar.classList.contains('on')) bar.hidden = true; }, 450); } }
+
+  function applyUpdate() {
+    if (!reg || !reg.waiting) { location.reload(); return; }
+    accepted = true;
+    bar.querySelector('.upd-go').disabled = true;
+    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  }
+
+  // Rechargement unique, seulement après un toucher sur « Mettre à jour » (pas lors de la toute première installation).
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!accepted || reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+
+  function watch(r) {
+    reg = r;
+    if (r.waiting && navigator.serviceWorker.controller) showBar();
+    r.addEventListener('updatefound', function () {
+      var w = r.installing; if (!w) return;
+      w.addEventListener('statechange', function () {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) showBar();
+      });
+    });
+  }
+  function check() { if (reg) reg.update().catch(function () {}); }
+
+  function start() {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (r) {
+      watch(r);
+      check();
+      setInterval(check, CHECK_EVERY);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+    }).catch(function () {});
+  }
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();

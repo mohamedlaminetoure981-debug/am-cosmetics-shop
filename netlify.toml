@@ -49,6 +49,12 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# Script des mises à jour : toujours revérifié, sinon le téléphone ne verrait pas la nouvelle version.
+[[headers]]
+  for = "/js/update.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
 [[headers]]
   for = "/images/*"
   [headers.values]
